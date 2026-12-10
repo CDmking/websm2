@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="_csrf" th:content="${csrfToken}">
+  <title>websm2 · 本地国密加解密</title>
+  <link rel="icon" type="image/svg+xml" href="/img/websm2-icon.svg">
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.css">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<a class="ws-skip-link" href="#main-content">跳到主要内容</a>
+
+<!-- 页头：本地徽标 / 密钥库状态 / 当前身份 / 帮助与退出 -->
+<header>
+  <nav class="navbar navbar-expand-lg ws-navbar" aria-label="主导航">
+    <div class="container-xl">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="/">
+        <img class="ws-brand-mark" src="/img/websm2-icon.svg" alt="" width="36" height="36">
+        <span>websm2 本地国密工具</span>
+      </a>
+      <div class="ws-header-badges me-auto ms-3">
+        <span class="badge ws-badge-local">
+          <span aria-hidden="true">&#128737;</span> 本地运行 · 文件不上传
+        </span>
+        <span class="badge ws-badge-vault" id="ws-vault-badge"
+              th:text="${vaultStatus != null and vaultStatus.sessionState == 'UNLOCKED' ? '密钥库已解锁'
+                     : (vaultStatus != null and vaultStatus.sessionState == 'LOCKED' ? '密钥库已锁定'
+                     : '密钥库状态未知')}">密钥库状态</span>
+        <span class="badge ws-badge-identity" id="ws-identity" title="解锁密钥库后显示当前身份">身份：—</span>
+      </div>
+      <div class="ws-nav-actions">
+        <a class="btn btn-sm btn-secondary" href="/" aria-current="page">首页</a>
+        <a class="btn btn-sm btn-outline-secondary" href="/keys">密钥与信任</a>
+        <a class="btn btn-sm btn-outline-secondary" href="/help">帮助</a>
+        <button type="button" class="btn btn-sm btn-outline-warning" id="ws-lock-btn">锁定</button>
+        <button type="button" class="btn btn-sm btn-outline-danger" id="ws-quit-btn">退出应用</button>
+      </div>
+    </div>
+  </nav>
+  <div class="container-xl mt-2">
+    <div class="alert alert-warning py-2 mb-0 d-flex flex-wrap align-items-center gap-2" id="ws-autolock-wrap" role="status" hidden>
+      <p class="mb-0" id="ws-autolock-note">会话即将锁定。</p>
+      <button type="button" class="btn btn-sm btn-outline-dark" id="ws-autolock-extend">延长会话</button>
+    </div>
+  </div>
+</header>
+
+<!-- 锁定遮罩：密钥库未解锁时覆盖页面 -->
+<div id="lock-overlay" class="ws-lock-overlay" hidden>
+  <div class="ws-card p-4 w-100" style="max-width: 34rem;">
+    <h1 class="h4 mb-2" id="lock-title">密钥库已锁定</h1>
+    <p class="ws-muted-note" id="lock-message">输入主口令解锁后才能继续。锁定不等于屏幕内容安全；如需隐藏页面内容，请点击“立即清空”。</p>
+    <div id="unlock-form-wrap">
+      <form id="unlock-form" novalidate>
+        <label for="unlock-password" class="form-label">主口令</label>
+        <div class="input-group">
+          <input type="password" class="form-control" id="unlock-password"
+                 autocomplete="new-password" aria-describedby="unlock-pw-hint">
+          <button type="button" class="btn btn-outline-secondary" id="unlock-toggle" aria-pressed="false">显示</button>
+        </div>
+        <p class="form-text" id="unlock-pw-hint">建议不要让浏览器保存主口令；本工具不依赖浏览器密码库。</p>
+        <p class="text-warning mb-2" id="caps-hint" hidden>大写锁定（Caps Lock）已开启，请注意大小写。</p>
+        <p class="text-danger" id="unlock-error" role="alert" aria-live="polite"></p>
+        <button type="submit" class="btn btn-primary" id="unlock-submit">解锁</button>
+      </form>
+    </div>
+    <a class="btn btn-primary" href="/init" id="lock-init-link" hidden>前往首次设置</a>
+    <a class="btn btn-primary" href="/keys" id="lock-recover-link" hidden>前往从备份恢复</a>
+    <div class="mt-3">
+      <button type="button" class="btn btn-outline-secondary" id="lock-clear-btn">立即清空</button>
+    </div>
+  </div>
+</div>
+
+<main id="main-content" class="ws-main">
+
+  <!-- 文件任务卡 -->
+  <section id="file-card" class="ws-card p-3 p-md-4 mb-4" aria-labelledby="file-card-title">
+    <h2 class="h5" id="file-card-title"><span class="ws-card-icon" aria-hidden="true"><i class="bi bi-file-earmark-lock"></i></span>文件加密 / 解密</h2>
+    <p class="ws-hint">一次处理一个文件。文件内容只在本机“应用 ↔ 磁盘”之间流动，不经过网络，也不会上传。</p>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <label for="encrypt-recipient" class="form-label">加密时：发给谁（接收方）</label>
+        <select class="form-select" id="encrypt-recipient"></select>
+        <p class="form-text">默认选你的“我的密钥”＝加密后只有你自己能打开。</p>
+      </div>
+      <div class="col-md-6">
+        <label for="encrypt-signer" class="form-label">加密时：谁签的（签名者）</label>
+        <select class="form-select" id="encrypt-signer"></select>
+        <p class="form-text">签名证明文件是你发的，对方解密前会先验签。</p>
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <button type="button" class="btn btn-primary" id="btn-pick-encrypt">选择文件并加密…</button>
+      <button type="button" class="btn btn-outline-primary" id="btn-pick-decrypt">选择 .smc 文件并解密…</button>
+    </div>
+
+    <p id="dialog-status" class="fw-semibold" aria-live="polite"></p>
+    <div class="d-flex gap-2 mb-3" id="dialog-controls" hidden>
+      <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-dialog-front">再次置前</button>
+      <button type="button" class="btn btn-sm btn-outline-danger" id="btn-dialog-cancel">取消等待</button>
+    </div>
+
+    <!-- 已选文件预览 -->
+    <div id="file-preview" class="ws-card p-3 mb-3" hidden>
+      <h3 class="h6 mb-2">已选择</h3>
+      <dl class="row mb-2">
+        <dt class="col-sm-4 col-6">文件名</dt><dd class="col-sm-8 col-6" id="fp-name">—</dd>
+        <dt class="col-sm-4 col-6">大小</dt><dd class="col-sm-8 col-6" id="fp-size">—</dd>
+        <dt class="col-sm-4 col-6">修改时间</dt><dd class="col-sm-8 col-6" id="fp-mtime">—</dd>
+        <dt class="col-sm-4 col-6">所在文件夹</dt><dd class="col-sm-8 col-6" id="fp-dir">—</dd>
+        <dt class="col-sm-4 col-6">将保存为</dt><dd class="col-sm-8 col-6" id="fp-output">—</dd>
+      </dl>
+      <p class="ws-muted-note mb-2" id="fp-note"></p>
+      <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-file-remove">移除 / 重选</button>
+    </div>
+
+    <!-- 容器预览：发给谁 / 谁签的 / 指纹 / 签名未验证 -->
+    <div id="inspect-card" class="ws-card p-3 mb-3" hidden>
+      <h3 class="h6 mb-2">容器信息（解密前预览）</h3>
+      <div id="inspect-body"></div>
+      <div id="signer-panel" class="alert alert-warning mt-3 mb-0" hidden>
+        <p class="mb-1 fw-semibold">未知签名者</p>
+        <p class="mb-2" id="signer-panel-text"></p>
+        <p class="mb-2">指纹：<span class="ws-fingerprint-grouped" id="signer-fingerprint" tabindex="0">—</span></p>
+        <button type="button" class="btn btn-sm btn-warning" id="btn-import-signer">核对指纹并导入信任</button>
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-success" id="btn-encrypt" disabled>加密</button>
+      <button type="button" class="btn btn-success" id="btn-decrypt" disabled>解密</button>
+      <button type="button" class="btn btn-outline-secondary" id="btn-save-as" hidden>另存为…（选择输出位置）</button>
+    </div>
+    <div id="file-error" class="mt-3" aria-live="polite"></div>
+  </section>
+
+  <!-- 文本任务卡 -->
+  <section id="text-card" class="ws-card p-3 p-md-4 mb-4" aria-labelledby="text-card-title">
+    <h2 class="h5" id="text-card-title"><span class="ws-card-icon" aria-hidden="true"><i class="bi bi-chat-square-text"></i></span>文本加密 / 解密</h2>
+    <p class="ws-hint">文本只在本页内存中处理，刷新即丢失；不会上传。单次上限 1 MB。</p>
+
+    <label for="text-input" class="form-label">输入（要加密的明文，或要解密的密文）</label>
+    <textarea id="text-input" class="form-control ws-text-area" rows="6"
+              placeholder="在这里输入或粘贴文本 / 密文"></textarea>
+    <p class="form-text" id="text-bytes" aria-live="polite">0 B / 上限 1 MB</p>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <label for="text-recipient" class="form-label">加密时：发给谁（接收方）</label>
+        <select class="form-select" id="text-recipient"></select>
+      </div>
+      <div class="col-md-6">
+        <label for="text-signer" class="form-label">加密时：谁签的（签名者）</label>
+        <select class="form-select" id="text-signer"></select>
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <button type="button" class="btn btn-primary" id="btn-text-encrypt">加密文本</button>
+      <button type="button" class="btn btn-outline-primary" id="btn-text-decrypt">解密文本</button>
+      <button type="button" class="btn btn-outline-secondary" id="btn-text-copy">复制结果</button>
+      <button type="button" class="btn btn-outline-danger" id="btn-text-clear">清空</button>
+    </div>
+
+    <div id="text-signer-panel" class="alert alert-warning" hidden>
+      <p class="mb-1 fw-semibold">签名者尚未信任</p>
+      <p class="mb-2">此密文的签名者不在你的信任列表中。请核对指纹后导入；导入后会自动重试解密。</p>
+      <p class="mb-2">指纹：<span class="ws-fingerprint-grouped" id="text-signer-fingerprint">—</span></p>
+      <button type="button" class="btn btn-sm btn-warning" id="btn-text-import-signer">核对指纹并导入信任</button>
+      <p class="ws-muted-note mb-0 mt-2" id="text-signer-hint"></p>
+    </div>
+
+    <div id="text-output-wrap">
+      <label for="text-output" class="form-label mt-2">结果</label>
+      <textarea id="text-output" class="form-control ws-text-area" rows="6" readonly hidden></textarea>
+      <p class="form-text" id="text-result-note"></p>
+    </div>
+    <div id="text-error" class="mt-3" aria-live="polite"></div>
+  </section>
+
+  <!-- 任务进度 / 结果卡 -->
+  <section id="job-card" class="ws-card p-3 p-md-4 mb-4" aria-labelledby="job-card-title" hidden>
+    <h2 class="h5" id="job-card-title"><span class="ws-card-icon" aria-hidden="true"><i class="bi bi-activity"></i></span>任务进度</h2>
+    <p class="mb-2">
+      <span id="job-kind" class="fw-semibold"></span>
+      <span> · </span>
+      <span id="job-phase" aria-live="polite"></span>
+    </p>
+    <div class="progress ws-progress mb-2" role="progressbar" aria-label="任务进度"
+         aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="progress-bar" id="job-bar" style="width: 0%"></div>
+    </div>
+    <p class="ws-muted-note mb-2">
+      <span id="job-percent">0%</span> · 速度 <span id="job-rate">—</span> · <span id="job-eta">—</span>
+    </p>
+    <button type="button" class="btn btn-sm btn-outline-danger" id="btn-job-cancel" hidden>取消任务</button>
+    <div id="job-result" class="mt-3"></div>
+    <div id="job-error" class="mt-3" aria-live="polite"></div>
+  </section>
+
+  <!-- 最近任务（刷新后由服务端重建） -->
+  <section id="recent-jobs" class="mb-4" aria-label="最近任务"></section>
+
+  <p class="ws-muted-note">
+    提示：关闭浏览器页面不等于退出应用；需要彻底退出请使用页头“退出应用”。
+    <a href="/help">查看帮助</a>。
+  </p>
+</main>
+
+<!-- 屏幕阅读器实时区域 + 站内横幅 -->
+<div id="ws-live-region" class="ws-sr-only" role="status" aria-live="polite"></div>
+<div id="ws-banner-stack" class="ws-banner-stack" aria-live="polite"></div>
+
+<!-- 通用确认弹窗 -->
+<div class="modal fade" id="ws-confirm-modal" tabindex="-1" aria-labelledby="ws-confirm-title" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="ws-confirm-title">请确认</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="取消"></button>
+      </div>
+      <div class="modal-body">
+        <div id="ws-confirm-body"></div>
+        <div class="form-check mt-3" id="ws-confirm-checkbox-wrap" hidden>
+          <input class="form-check-input" type="checkbox" id="ws-confirm-checkbox">
+          <label class="form-check-label" for="ws-confirm-checkbox" id="ws-confirm-checkbox-label"></label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="ws-confirm-cancel">取消</button>
+        <button type="button" class="btn btn-primary" id="ws-confirm-ok">确认</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="/js/app.js"></script>
+<script src="/js/vault.js"></script>
+</body>
+</html>

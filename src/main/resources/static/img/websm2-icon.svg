@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="websm2 本地国密工具">
+  <title>websm2 本地国密工具</title>
+  <defs>
+    <linearGradient id="ws-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#56e6c3"/>
+      <stop offset="0.52" stop-color="#2bb39b"/>
+      <stop offset="1" stop-color="#16657f"/>
+    </linearGradient>
+    <linearGradient id="ws-shield" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0" stop-color="#083a32"/>
+      <stop offset="1" stop-color="#02100e"/>
+    </linearGradient>
+    <linearGradient id="ws-gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="ws-badge">
+      <rect width="64" height="64" rx="15"/>
+    </clipPath>
+  </defs>
+
+  <!-- 圆角底板 + 顶部高光 -->
+  <rect width="64" height="64" rx="15" fill="url(#ws-bg)"/>
+  <rect width="64" height="26" fill="url(#ws-gloss)" clip-path="url(#ws-badge)"/>
+
+  <!-- 盾牌：本地安全边界 -->
+  <path d="M32 11.5 48.8 18v12.4C48.8 40.9 41.6 50.3 32 54.5 22.4 50.3 15.2 40.9 15.2 30.4V18z"
+        fill="url(#ws-shield)" stroke="#93f6e0" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M32 17.5 43.8 22.2v8.2c0 7.9-5 14.8-11.8 18.3-6.8-3.5-11.8-10.4-11.8-18.3v-8.2z"
+        fill="none" stroke="#93f6e0" stroke-width="1.1" stroke-opacity="0.4" stroke-linejoin="round"/>
+
+  <!-- 锁孔：加密 / 密钥 -->
+  <circle cx="32" cy="26.6" r="5" fill="#93f6e0"/>
+  <path d="M29.1 30.8h5.8l1.5 10.2h-8.8z" fill="#93f6e0"/>
+</svg>

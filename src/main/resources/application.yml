@@ -1,0 +1,49 @@
+server:
+  address: 127.0.0.1
+  port: 10030
+  shutdown: graceful
+  error:
+    include-stacktrace: never
+    include-message: never
+
+spring:
+  application:
+    name: websm2
+  servlet:
+    multipart:
+      enabled: false
+  thymeleaf:
+    cache: true
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          no-store: true
+
+app:
+  open-browser: true
+  port-fallback: true
+  data-dir: data
+  log-dir: logs
+  keyring-path: "${websm2.home}/data/keyring.wsk"
+  instance-file: "${websm2.home}/data/instance.json"
+  pending-parts-file: "${websm2.home}/data/pending-parts.json"
+  dialog-ttl: 30m
+  job-ttl: 30m
+  max-files: 1
+  max-text-bytes: 1048576
+  max-request-bytes: 2097152
+  vault-kdf-iterations: 200000
+  vault-auto-lock: 15m
+  vault-auto-lock-grace: 60s
+  chunk-size: 1048576
+
+logging:
+  file:
+    name: "${websm2.home}/${app.log-dir}/websm2.log"
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 7
+  level:
+    top.cdmking.websm2: INFO

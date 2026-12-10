@@ -1,0 +1,52 @@
+HELP.md
+target/
+.tmp/
+.locks/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### 密钥材料与运行时数据（M0 硬要求：绝不入库） ###
+*.wsk
+*.wsk.bak
+*.wsk.lock
+*.wsk.tmp-*
+*.key
+*.smpair
+*.part
+*.smc
+data/
+logs/
+config/application.yml
+config/application.yml.bak
+config/application.yml.tmp-*
+pending-parts.json
+instance.json
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/

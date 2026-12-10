@@ -1,0 +1,922 @@
+/* websm2 深色工作台样式：仅本地引用，配合 Bootstrap 5.3.9（data-bs-theme="dark"）使用。
+   约束：无外链字体/图标/图片；支持 200% 缩放；prefers-reduced-motion 降级；
+   正文对比度 ≥ 4.5:1。所有颜色集中在 :root 设计令牌中，换肤只改令牌。 */
+
+/* ---------- 1. 设计令牌 ---------- */
+
+:root {
+  --ws-bg: #0b1015;
+  --ws-bg-raised: #0f161d;
+  --ws-surface: #121a22;
+  --ws-surface-2: #16202a;
+  --ws-surface-3: #1b2732;
+
+  --ws-line: #263442;
+  --ws-line-strong: #3a4f62;
+
+  --ws-ink: #e8eef4;
+  --ws-ink-soft: #b9c6d1;
+  --ws-muted: #8fa0af;
+
+  --ws-accent: #2fbf9f;
+  --ws-accent-strong: #23a98b;
+  --ws-accent-ink: #041712;
+  --ws-accent-soft: rgba(47, 191, 159, 0.12);
+  --ws-accent-line: rgba(47, 191, 159, 0.38);
+
+  --ws-success: #3fb950;
+  --ws-warning: #d29922;
+  --ws-danger: #f85149;
+  --ws-info: #58a6ff;
+
+  --ws-mono-font: "Cascadia Mono", Consolas, "Courier New", monospace;
+  --ws-radius: 14px;
+  --ws-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.03) inset,
+    0 12px 30px rgba(0, 0, 0, 0.3);
+}
+
+/* 把 Bootstrap 暗色变量对齐到工作台色板（app.css 在 Bootstrap 之后加载，后写优先）。 */
+[data-bs-theme="dark"] {
+  --bs-body-bg: #0c131a;
+  --bs-body-color: var(--ws-ink);
+  --bs-body-font-family:
+    "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC",
+    "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  --bs-body-font-size: 1rem;
+  --bs-body-line-height: 1.65;
+
+  --bs-emphasis-color: #ffffff;
+  --bs-secondary-color: var(--ws-ink-soft);
+  --bs-tertiary-color: var(--ws-muted);
+  --bs-secondary-bg: var(--ws-surface-2);
+  --bs-tertiary-bg: var(--ws-surface);
+  --bs-border-color: #2a3744;
+  --bs-border-color-translucent: rgba(255, 255, 255, 0.08);
+  --bs-border-radius: 0.625rem;
+  --bs-heading-color: var(--ws-ink);
+
+  --bs-link-color: #6fdcc4;
+  --bs-link-hover-color: #98ebd9;
+  --bs-link-color-rgb: 111, 220, 196;
+  --bs-link-hover-color-rgb: 152, 235, 217;
+
+  --bs-primary: var(--ws-accent);
+  --bs-primary-rgb: 47, 191, 159;
+  --bs-secondary: #8fa0af;
+  --bs-secondary-rgb: 143, 160, 175;
+  --bs-success: var(--ws-success);
+  --bs-success-rgb: 63, 185, 80;
+  --bs-danger: var(--ws-danger);
+  --bs-danger-rgb: 248, 81, 73;
+  --bs-warning: var(--ws-warning);
+  --bs-warning-rgb: 210, 153, 34;
+  --bs-info: var(--ws-info);
+  --bs-info-rgb: 88, 166, 255;
+  --bs-light-rgb: 27, 39, 50;
+  --bs-dark-rgb: 12, 19, 26;
+
+  --bs-focus-ring-color: rgba(47, 191, 159, 0.25);
+  --bs-form-valid-color: #7ee787;
+  --bs-form-invalid-color: #ff9d97;
+}
+
+/* ---------- 2. 基础与无障碍 ---------- */
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(1100px 520px at 8% -8%, rgba(47, 191, 159, 0.09), transparent 62%),
+    radial-gradient(900px 480px at 100% 0%, rgba(88, 166, 255, 0.07), transparent 60%),
+    var(--ws-bg);
+  background-attachment: fixed;
+  color: var(--ws-ink);
+}
+
+::selection {
+  background: rgba(47, 191, 159, 0.32);
+  color: #ffffff;
+}
+
+/* Bootstrap 的工具类（如 .d-flex）用 !important 覆盖了 [hidden]，这里恢复 hidden 语义。 */
+[hidden] {
+  display: none !important;
+}
+
+* {
+  scrollbar-color: #33465a #0c131a;
+  scrollbar-width: thin;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #0c131a;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a3a49;
+  border: 2px solid #0c131a;
+  border-radius: 8px;
+}
+
+/* 跳过链接：键盘用户直达主内容 */
+.ws-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 2000;
+  background: var(--ws-surface);
+  color: var(--ws-ink);
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--ws-accent);
+  border-radius: 0.5rem;
+}
+.ws-skip-link:focus {
+  left: 0.5rem;
+  top: 0.5rem;
+}
+
+/* 焦点可见 */
+:focus-visible {
+  outline: 3px solid var(--ws-accent);
+  outline-offset: 2px;
+}
+
+/* 向导切换步骤时用 tabindex="-1" 聚焦标题供读屏播报；标题不是可操作控件，不画焦点框。 */
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
+/* 视觉隐藏但屏幕阅读器可读 */
+.ws-visually-hidden-focusable:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* 屏幕阅读器专用文本 */
+.ws-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- 3. 页头 ---------- */
+
+.ws-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  padding-block: 0.55rem;
+  background: rgba(9, 13, 18, 0.86);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  backdrop-filter: blur(14px) saturate(130%);
+  border-bottom: 1px solid var(--ws-line) !important;
+}
+
+.ws-topbar {
+  background: rgba(9, 13, 18, 0.86);
+  border-bottom: 1px solid var(--ws-line);
+}
+
+.ws-navbar .container-xl,
+.ws-topbar .container-xl {
+  gap: 0.5rem 1rem;
+}
+
+.ws-navbar .navbar-brand {
+  color: var(--ws-ink);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.ws-brand-mark {
+  display: block;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: 0 0 auto;
+  border-radius: 0.65rem;
+  object-fit: contain;
+  background: linear-gradient(135deg, #35c8a7, #1b7f9e);
+  box-shadow:
+    0 6px 18px rgba(47, 191, 159, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.ws-header-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.ws-header-badges .badge {
+  border-radius: 999px;
+  padding: 0.38em 0.75em;
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0.01em;
+}
+
+.ws-badge-local {
+  background: rgba(63, 185, 80, 0.12);
+  color: #7ee787;
+  border: 1px solid rgba(63, 185, 80, 0.35);
+}
+
+.ws-badge-identity {
+  max-width: 22rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--ws-line);
+  color: var(--ws-ink-soft);
+  font-weight: 500;
+}
+
+.ws-badge-vault {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--ws-line);
+  color: var(--ws-ink-soft);
+}
+.ws-badge-vault::before {
+  content: "";
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
+  opacity: 0.85;
+}
+.ws-badge-vault[data-state="UNLOCKED"] {
+  background: rgba(63, 185, 80, 0.12);
+  border-color: rgba(63, 185, 80, 0.35);
+  color: #7ee787;
+}
+.ws-badge-vault[data-state="LOCKED"] {
+  background: rgba(210, 153, 34, 0.12);
+  border-color: rgba(210, 153, 34, 0.4);
+  color: #f0c96b;
+}
+.ws-badge-vault[data-state="UNINITIALIZED"] {
+  background: rgba(88, 166, 255, 0.12);
+  border-color: rgba(88, 166, 255, 0.38);
+  color: #9ecbff;
+}
+.ws-badge-vault[data-state="ERROR"] {
+  background: rgba(248, 81, 73, 0.12);
+  border-color: rgba(248, 81, 73, 0.4);
+  color: #ff9d97;
+}
+
+.ws-nav-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+.ws-nav-actions .btn {
+  border-radius: 999px;
+  padding: 0.32rem 0.8rem;
+  font-size: 0.8rem;
+}
+.ws-nav-actions .btn-secondary {
+  --bs-btn-color: #8ff0dc;
+  --bs-btn-bg: rgba(47, 191, 159, 0.14);
+  --bs-btn-border-color: rgba(47, 191, 159, 0.45);
+  --bs-btn-hover-color: #c8fff2;
+  --bs-btn-hover-bg: rgba(47, 191, 159, 0.24);
+  --bs-btn-hover-border-color: rgba(47, 191, 159, 0.6);
+  --bs-btn-active-color: #eafff9;
+  --bs-btn-active-bg: rgba(47, 191, 159, 0.3);
+  --bs-btn-active-border-color: rgba(47, 191, 159, 0.7);
+  --bs-btn-focus-shadow-rgb: 47, 191, 159;
+}
+
+/* 自动锁定提示（警告条） */
+#ws-autolock-wrap {
+  margin-top: 0.75rem;
+}
+
+/* ---------- 4. 页面容器 ---------- */
+
+.ws-main {
+  width: 100%;
+  max-width: 70rem;
+  margin-inline: auto;
+  padding: 2.25rem 1.5rem 4.5rem;
+}
+
+.ws-main-narrow {
+  max-width: 52rem;
+}
+
+/* ---------- 5. 卡片与区块 ---------- */
+
+.ws-card {
+  position: relative;
+  background: linear-gradient(180deg, #141d26 0%, #10171f 100%);
+  border: 1px solid var(--ws-line);
+  border-radius: var(--ws-radius);
+  box-shadow: var(--ws-shadow);
+}
+
+/* 卡片内嵌套的小卡片（如导出用途卡） */
+.ws-card .ws-card {
+  background: #121b24;
+  border-color: #2a3a49;
+  box-shadow: none;
+}
+
+.ws-card > h2.h5,
+.ws-card > h1.h5 {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  color: var(--ws-ink);
+  font-size: 1.15rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.ws-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+  border-radius: 0.6rem;
+  background: var(--ws-accent-soft);
+  border: 1px solid rgba(47, 191, 159, 0.3);
+  color: #5fd8bf;
+}
+.ws-card-icon i {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.ws-card.border-danger-subtle {
+  border-color: rgba(248, 81, 73, 0.32) !important;
+}
+
+.ws-hint {
+  color: var(--ws-muted);
+  font-size: 0.9rem;
+}
+
+.ws-muted-note {
+  color: var(--ws-muted);
+  font-size: 0.875rem;
+}
+
+/* 指纹等宽显示 */
+.ws-mono {
+  font-family: var(--ws-mono-font);
+}
+
+.ws-fingerprint-grouped {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.45rem 0.65rem;
+  font-family: var(--ws-mono-font);
+  font-size: 1.02rem;
+  letter-spacing: 0.1em;
+  word-break: break-all;
+  color: #dbe7f0;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px dashed var(--ws-line-strong);
+  border-radius: 8px;
+}
+
+/* ---------- 6. 按钮 ---------- */
+
+.btn {
+  border-radius: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.btn-primary {
+  --bs-btn-color: var(--ws-accent-ink);
+  --bs-btn-bg: var(--ws-accent);
+  --bs-btn-border-color: var(--ws-accent);
+  --bs-btn-hover-color: #02110c;
+  --bs-btn-hover-bg: #46d2b4;
+  --bs-btn-hover-border-color: #46d2b4;
+  --bs-btn-active-color: #02110c;
+  --bs-btn-active-bg: var(--ws-accent-strong);
+  --bs-btn-active-border-color: var(--ws-accent-strong);
+  --bs-btn-disabled-color: var(--ws-accent-ink);
+  --bs-btn-disabled-bg: var(--ws-accent);
+  --bs-btn-disabled-border-color: var(--ws-accent);
+  --bs-btn-focus-shadow-rgb: 47, 191, 159;
+  box-shadow: 0 4px 14px rgba(47, 191, 159, 0.14);
+}
+
+.btn-secondary {
+  --bs-btn-color: #dfe9f1;
+  --bs-btn-bg: #20303f;
+  --bs-btn-border-color: #2c4054;
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: #293c4e;
+  --bs-btn-hover-border-color: #355068;
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: #1c2b38;
+  --bs-btn-active-border-color: #355068;
+  --bs-btn-disabled-color: #dfe9f1;
+  --bs-btn-disabled-bg: #20303f;
+  --bs-btn-disabled-border-color: #2c4054;
+  --bs-btn-focus-shadow-rgb: 90, 116, 140;
+}
+
+.btn-success {
+  --bs-btn-color: #ffffff;
+  --bs-btn-bg: #1e7b3f;
+  --bs-btn-border-color: #1e7b3f;
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: #218144;
+  --bs-btn-hover-border-color: #218144;
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: #1a6837;
+  --bs-btn-active-border-color: #1a6837;
+  --bs-btn-disabled-color: #ffffff;
+  --bs-btn-disabled-bg: #1e7b3f;
+  --bs-btn-disabled-border-color: #1e7b3f;
+  --bs-btn-focus-shadow-rgb: 63, 185, 80;
+}
+
+.btn-danger {
+  --bs-btn-color: #ffffff;
+  --bs-btn-bg: #b02a37;
+  --bs-btn-border-color: #b02a37;
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: #c03543;
+  --bs-btn-hover-border-color: #c03543;
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: #97222e;
+  --bs-btn-active-border-color: #97222e;
+  --bs-btn-disabled-color: #ffffff;
+  --bs-btn-disabled-bg: #b02a37;
+  --bs-btn-disabled-border-color: #b02a37;
+  --bs-btn-focus-shadow-rgb: 248, 81, 73;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: #6fdcc4;
+  --bs-btn-border-color: rgba(47, 191, 159, 0.55);
+  --bs-btn-hover-color: var(--ws-accent-ink);
+  --bs-btn-hover-bg: var(--ws-accent);
+  --bs-btn-hover-border-color: var(--ws-accent);
+  --bs-btn-active-color: var(--ws-accent-ink);
+  --bs-btn-active-bg: var(--ws-accent-strong);
+  --bs-btn-active-border-color: var(--ws-accent-strong);
+  --bs-btn-focus-shadow-rgb: 47, 191, 159;
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: #aebcc8;
+  --bs-btn-border-color: #36485a;
+  --bs-btn-hover-color: #e8eef4;
+  --bs-btn-hover-bg: rgba(255, 255, 255, 0.06);
+  --bs-btn-hover-border-color: #4a6177;
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: rgba(255, 255, 255, 0.1);
+  --bs-btn-active-border-color: #5a748c;
+  --bs-btn-focus-shadow-rgb: 90, 116, 140;
+}
+
+.btn-outline-success {
+  --bs-btn-color: #7ee787;
+  --bs-btn-border-color: rgba(63, 185, 80, 0.5);
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: #1e7b3f;
+  --bs-btn-hover-border-color: #1e7b3f;
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: #1a6837;
+  --bs-btn-active-border-color: #1a6837;
+  --bs-btn-focus-shadow-rgb: 63, 185, 80;
+}
+
+.btn-outline-danger {
+  --bs-btn-color: #ff9d97;
+  --bs-btn-border-color: rgba(248, 81, 73, 0.5);
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: #b02a37;
+  --bs-btn-hover-border-color: #b02a37;
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: #97222e;
+  --bs-btn-active-border-color: #97222e;
+  --bs-btn-focus-shadow-rgb: 248, 81, 73;
+}
+
+.btn-outline-warning {
+  --bs-btn-color: #f0c96b;
+  --bs-btn-border-color: rgba(210, 153, 34, 0.55);
+  --bs-btn-hover-color: #1a1200;
+  --bs-btn-hover-bg: var(--ws-warning);
+  --bs-btn-hover-border-color: var(--ws-warning);
+  --bs-btn-active-color: #1a1200;
+  --bs-btn-active-bg: #b8871d;
+  --bs-btn-active-border-color: #b8871d;
+  --bs-btn-focus-shadow-rgb: 210, 153, 34;
+}
+
+.btn-outline-dark {
+  --bs-btn-color: #cfdae4;
+  --bs-btn-border-color: #4a5d70;
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: rgba(255, 255, 255, 0.08);
+  --bs-btn-hover-border-color: #6a8298;
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: rgba(255, 255, 255, 0.12);
+  --bs-btn-active-border-color: #6a8298;
+  --bs-btn-focus-shadow-rgb: 106, 130, 152;
+}
+
+/* ---------- 7. 表单 ---------- */
+
+.form-label {
+  margin-bottom: 0.35rem;
+  color: var(--ws-ink-soft);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.form-control,
+.form-select {
+  color: var(--ws-ink);
+  background-color: #0c131a;
+  border-color: #2c3c4c;
+  border-radius: 0.625rem;
+}
+.form-control::placeholder {
+  color: #7e93a6;
+  opacity: 1;
+}
+.form-control:focus,
+.form-select:focus {
+  color: var(--ws-ink);
+  background-color: #0c131a;
+  border-color: rgba(47, 191, 159, 0.75);
+  box-shadow: 0 0 0 0.2rem rgba(47, 191, 159, 0.18);
+}
+
+.form-text {
+  color: var(--ws-muted);
+}
+
+.form-check-input {
+  background-color: #0c131a;
+  border-color: #3a4d5f;
+}
+.form-check-input:checked {
+  background-color: #167a62;
+  border-color: #167a62;
+}
+.form-check-input:focus {
+  border-color: rgba(47, 191, 159, 0.75);
+  box-shadow: 0 0 0 0.2rem rgba(47, 191, 159, 0.18);
+}
+.form-check-label {
+  color: var(--ws-ink-soft);
+}
+
+/* ---------- 8. 进度与阶段 ---------- */
+
+.ws-progress-wrap {
+  min-width: 0;
+}
+.ws-progress {
+  height: 1.05rem;
+  overflow: hidden;
+  background: #0b1218;
+  border: 1px solid var(--ws-line);
+  border-radius: 999px;
+}
+.ws-progress .progress-bar {
+  background: linear-gradient(90deg, #1d9a80, #3fd0ae);
+  border-radius: 999px;
+}
+
+.ws-phase-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  font-size: 0.85rem;
+  color: var(--ws-muted);
+}
+.ws-phase-steps .ws-phase-done {
+  color: #7ee787;
+}
+.ws-phase-steps .ws-phase-current {
+  color: var(--ws-accent);
+  font-weight: 650;
+}
+
+/* ---------- 9. 锁定遮罩 ---------- */
+
+.ws-lock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1080;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 2rem 1rem;
+  overflow-y: auto;
+  background: rgba(6, 9, 12, 0.92);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.ws-lock-overlay[hidden] {
+  display: none;
+}
+.ws-lock-overlay .ws-card {
+  border-color: rgba(47, 191, 159, 0.25);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+}
+
+/* ---------- 10. 结果/错误卡 ---------- */
+
+.ws-card.ws-result-ok {
+  background: rgba(63, 185, 80, 0.06);
+  border-left: 3px solid var(--ws-success);
+}
+.ws-card.ws-result-error {
+  background: rgba(248, 81, 73, 0.06);
+  border-left: 3px solid var(--ws-danger);
+}
+
+.ws-error-next li {
+  margin-bottom: 0.25rem;
+}
+
+/* ---------- 11. 文本卡 ---------- */
+
+.ws-text-area {
+  min-height: 9rem;
+  font-family: var(--ws-mono-font);
+  font-size: 0.92rem;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+/* ---------- 12. 向导（init.html） ---------- */
+
+.ws-wizard-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: wsstep;
+}
+.ws-wizard-steps li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.8rem;
+  border: 1px solid var(--ws-line);
+  border-radius: 999px;
+  background: #131d26;
+  color: var(--ws-muted);
+  font-size: 0.875rem;
+}
+.ws-wizard-steps li .ws-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #2a3a4a;
+  color: #cfdae4;
+  font-weight: 700;
+}
+.ws-wizard-steps li[aria-current="step"] {
+  background: var(--ws-accent-soft);
+  border-color: rgba(47, 191, 159, 0.4);
+  color: #8ff0dc;
+  font-weight: 600;
+}
+.ws-wizard-steps li[aria-current="step"] .ws-step-num {
+  background: var(--ws-accent);
+  color: var(--ws-accent-ink);
+}
+.ws-wizard-steps li.ws-step-done .ws-step-num {
+  background: #238a49;
+  color: #ffffff;
+}
+
+/* ---------- 13. 密钥列表 ---------- */
+
+.list-group-item {
+  color: var(--ws-ink-soft);
+  background: transparent;
+  border-color: var(--ws-line);
+}
+
+.ws-key-row {
+  cursor: pointer;
+}
+.ws-key-row:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ws-ink);
+}
+.ws-key-row[aria-selected="true"] {
+  background: rgba(47, 191, 159, 0.1);
+  border-color: rgba(47, 191, 159, 0.3);
+  box-shadow: inset 3px 0 0 var(--ws-accent);
+}
+
+.ws-trust-badge {
+  border-radius: 999px;
+  font-weight: 600;
+}
+.ws-trust-badge[data-trust="OWN"] {
+  background: rgba(63, 185, 80, 0.12);
+  border: 1px solid rgba(63, 185, 80, 0.35);
+  color: #7ee787;
+}
+.ws-trust-badge[data-trust="TRUSTED"] {
+  background: rgba(88, 166, 255, 0.12);
+  border: 1px solid rgba(88, 166, 255, 0.38);
+  color: #9ecbff;
+}
+.ws-trust-badge[data-trust="UNVERIFIED"] {
+  background: rgba(210, 153, 34, 0.12);
+  border: 1px solid rgba(210, 153, 34, 0.4);
+  color: #f0c96b;
+}
+
+/* ---------- 14. 提示、警告与横幅 ---------- */
+
+.alert {
+  border-width: 1px;
+  border-radius: 0.625rem;
+}
+.alert-warning {
+  --bs-alert-color: #f0c96b;
+  --bs-alert-bg: rgba(210, 153, 34, 0.12);
+  --bs-alert-border-color: rgba(210, 153, 34, 0.35);
+  --bs-alert-link-color: #ffd97a;
+}
+.alert-success {
+  --bs-alert-color: #7ee787;
+  --bs-alert-bg: rgba(63, 185, 80, 0.12);
+  --bs-alert-border-color: rgba(63, 185, 80, 0.32);
+  --bs-alert-link-color: #a5f3b0;
+}
+.alert-danger {
+  --bs-alert-color: #ff9d97;
+  --bs-alert-bg: rgba(248, 81, 73, 0.12);
+  --bs-alert-border-color: rgba(248, 81, 73, 0.35);
+  --bs-alert-link-color: #ffc1bd;
+}
+.alert-info {
+  --bs-alert-color: #9ecbff;
+  --bs-alert-bg: rgba(88, 166, 255, 0.1);
+  --bs-alert-border-color: rgba(88, 166, 255, 0.3);
+  --bs-alert-link-color: #bcdcff;
+}
+
+/* 站内横幅（右上角 toast 式提示） */
+.ws-banner-stack {
+  position: fixed;
+  top: 4.9rem;
+  right: 1rem;
+  z-index: 1090;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: min(26rem, calc(100vw - 2rem));
+}
+.ws-banner {
+  border-radius: 0.625rem;
+  padding: 0.6rem 0.9rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  font-size: 0.9rem;
+}
+
+/* ---------- 15. 手风琴、弹窗与技术详情 ---------- */
+
+.accordion {
+  --bs-accordion-bg: transparent;
+  --bs-accordion-color: var(--ws-ink-soft);
+  --bs-accordion-border-color: var(--ws-line);
+  --bs-accordion-btn-bg: transparent;
+  --bs-accordion-btn-color: var(--ws-ink);
+  --bs-accordion-btn-focus-box-shadow: 0 0 0 0.2rem rgba(47, 191, 159, 0.18);
+  --bs-accordion-active-bg: rgba(47, 191, 159, 0.08);
+  --bs-accordion-active-color: #8ff0dc;
+}
+.accordion-item {
+  background: transparent;
+  border-color: var(--ws-line);
+}
+
+.modal-content {
+  background: #111a23;
+  border: 1px solid #2c3f52;
+  border-radius: var(--ws-radius);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65);
+}
+.modal-header,
+.modal-footer {
+  border-color: rgba(255, 255, 255, 0.07);
+}
+.modal-backdrop.show {
+  opacity: 0.7;
+}
+
+.ws-tech-details summary {
+  color: var(--ws-muted);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.ws-tech-details summary:hover {
+  color: var(--ws-ink-soft);
+}
+
+/* ---------- 16. 动画降级 ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001s !important;
+    scroll-behavior: auto !important;
+  }
+  .spinner-border,
+  .ws-progress-bar {
+    animation: none !important;
+  }
+  .btn:not(:disabled):active {
+    transform: none !important;
+  }
+}
+
+/* ---------- 17. 200% 缩放与窄屏 ---------- */
+
+@media (max-width: 991.98px) {
+  .ws-badge-identity {
+    display: none;
+  }
+}
+
+@media (max-width: 576px) {
+  .ws-main {
+    padding: 1.5rem 1rem 3rem;
+  }
+  .ws-banner-stack {
+    top: 4.5rem;
+    left: 1rem;
+    right: 1rem;
+    max-width: none;
+  }
+  .ws-nav-actions .btn {
+    padding: 0.3rem 0.6rem;
+  }
+}
+
+/* 打印时隐藏交互元素 */
+@media print {
+  .ws-lock-overlay,
+  .ws-banner-stack {
+    display: none !important;
+  }
+  .ws-navbar,
+  .ws-topbar {
+    position: static;
+  }
+  body {
+    background: #ffffff;
+    color: #000000;
+  }
+}
