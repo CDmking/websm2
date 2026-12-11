@@ -8,9 +8,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import top.cdmking.websm2.app.AppPaths;
 import top.cdmking.websm2.config.InMemoryCsrfTokenRepository;
+import top.cdmking.websm2.crypto.KeyMaterial;
+import top.cdmking.websm2.crypto.Sm2KeyService;
+import top.cdmking.websm2.crypto.TextCryptoService;
+import top.cdmking.websm2.export.PemCodec;
 import top.cdmking.websm2.support.TestHome;
 
-import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -48,7 +51,9 @@ class EndToEndFlowTest {
     private InMemoryCsrfTokenRepository csrfTokenRepository;
 
     @BeforeEach
-    void resetVaultFiles() throws IOException {
+    void resetVaultFiles() throws Exception {
+        // 先锁定进程内会话，否则仅删除文件时 VaultService 仍认为已解锁，init 会报 vault_already_initialized
+        assertThat(postJson("/api/vault/lock", "").statusCode()).isEqualTo(204);
         AppPaths paths = AppPaths.get();
         Files.deleteIfExists(paths.keyringFile());
         Files.deleteIfExists(paths.keyringBackupFile());
@@ -108,6 +113,68 @@ class EndToEndFlowTest {
         postJson("/api/vault/unlock", "{\"password\":\"" + PASSWORD + "\"}");
     }
 
+    /**
+     * 回归：导入联系人公钥后，该公钥必须可以直接作为加密接收方。
+     * <p>
+     * 这里用另一把“外部”SM2 密钥只导出公钥 PEM，走真实的指纹确认导入流程，再用它加密文本；
+     * 本机没有对应私钥，所以解密必然返回 recipient_key_missing，反证密文收件人确实是这把公钥。
+     */
+    @Test
+    void importedContactPublicKeyCanBeEncryptionRecipient() throws Exception {
+        assertThat(postJson("/api/vault/init",
+                "{\"password\":\"" + PASSWORD + "\",\"confirm\":\"" + PASSWORD + "\"}").statusCode())
+                .isEqualTo(201);
+        HttpResponse<String> generated = postJson("/api/keys/generate", "{\"alias\":\"我的密钥\"}");
+        assertThat(generated.statusCode()).isEqualTo(201);
+        String ownKeyId = extract(generated.body(), "\"keyId\"\\s*:\\s*\"([0-9a-fA-F]+)\"");
+
+        Sm2KeyService keyService = new Sm2KeyService();
+        KeyMaterial contact = keyService.generate();
+        String contactPem = PemCodec.publicKeyPem(keyService.toSpki(contact.publicKey()));
+
+        // 第一次不带指纹：服务端要求确认
+        HttpResponse<String> needsConfirm = postJson("/api/keys/import", importBody(contactPem, null));
+        assertThat(needsConfirm.statusCode()).isEqualTo(409);
+        assertThat(needsConfirm.body()).contains("fingerprint_confirmation_required");
+        String fingerprint = extract(needsConfirm.body(),
+                "\"fingerprint\"\\s*:\\s*\"([0-9A-F]{4}(?: [0-9A-F]{4}){15})\"");
+
+        // 指纹不一致必须拒绝，不能把“确认过”当成走过场
+        String tampered = fingerprint.substring(0, fingerprint.length() - 1)
+                + (fingerprint.endsWith("0") ? "1" : "0");
+        HttpResponse<String> mismatch = postJson("/api/keys/import",
+                importBody(contactPem, tampered));
+        assertThat(mismatch.statusCode()).isEqualTo(409);
+        assertThat(mismatch.body()).contains("fingerprint_confirmation_required");
+
+        // 核对指纹后导入成功：PUBLIC 记录，用途含 SEND（可发给对方），不含私钥
+        HttpResponse<String> imported = postJson("/api/keys/import",
+                importBody(contactPem, fingerprint));
+        assertThat(imported.statusCode()).isEqualTo(200);
+        assertThat(imported.body()).contains("\"type\":\"PUBLIC\"");
+        assertThat(imported.body()).contains("\"hasPrivateKey\":false");
+        assertThat(imported.body()).contains("\"SEND\"");
+        assertThat(imported.body().toLowerCase()).contains(contact.keyId().toLowerCase());
+        String keys = get("/api/keys");
+        assertThat(keys).contains("\"usage\":[\"SEND\",\"VERIFY\"]");
+
+        // 用导入的联系人公钥作为接收方加密：必须成功
+        String encryptBody = "{\"text\":\"给联系人的消息\",\"recipientKeyId\":\"" + contact.keyId()
+                + "\",\"signerKeyId\":\"" + ownKeyId + "\"}";
+        HttpResponse<String> encrypted = postJson("/api/text/encrypt", encryptBody);
+        assertThat(encrypted.statusCode()).isEqualTo(200);
+        String cipher = extract(encrypted.body(), "\"text\"\\s*:\\s*\"([^\"]+)\"");
+        assertThat(cipher).isNotBlank();
+        assertThat(new TextCryptoService().inspect(cipher).recipientKeyId())
+                .isEqualTo(contact.keyId());
+
+        // 本机没有联系人私钥，解密应报 recipient_key_missing（证明密文确实发给了该公钥）
+        HttpResponse<String> decrypt = postJson("/api/text/decrypt",
+                "{\"text\":\"" + cipher + "\"}");
+        assertThat(decrypt.statusCode()).isEqualTo(422);
+        assertThat(decrypt.body()).contains("recipient_key_missing");
+    }
+
     @Test
     void csrfTokenFromPageMetaIsUsable() throws Exception {
         HttpResponse<String> page = client.send(
@@ -144,5 +211,20 @@ class EndToEndFlowTest {
         Matcher matcher = Pattern.compile(regex).matcher(body);
         assertThat(matcher.find()).as("响应里应能找到 %s：%s", regex, body).isTrue();
         return matcher.group(1);
+    }
+
+    private static String importBody(String pem, String fingerprint) {
+        StringBuilder body = new StringBuilder("{\"pem\":\"")
+                .append(jsonEscape(pem))
+                .append("\",\"alias\":\"张三\"");
+        if (fingerprint != null) {
+            body.append(",\"confirmFingerprint\":\"").append(jsonEscape(fingerprint)).append('"');
+        }
+        return body.append('}').toString();
+    }
+
+    private static String jsonEscape(String value) {
+        return value.replace("\\", "\\\\").replace("\"", "\\\"")
+                .replace("\r", "").replace("\n", "\\n");
     }
 }

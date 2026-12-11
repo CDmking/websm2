@@ -151,6 +151,19 @@
   /* 密钥列表 → 收件人/签名者选择                                         */
   /* ================================================================== */
 
+  /**
+   * 可作为加密接收方的密钥。
+   * <p>
+   * 加密只需要公钥，所以“我的密钥对”和“导入的联系人公钥”都应出现；
+   * 必须按服务端返回的用途位 SEND（可发给对方）筛选，而不是按 type === 'KEYPAIR'：
+   * 导入的联系人公钥记录类型是 PUBLIC，按 KEYPAIR 过滤会让它永远不出现在下拉框里。
+   */
+  function recipientKeys() {
+    return state.keys.filter(function (k) {
+      return Array.isArray(k.usage) && k.usage.indexOf('SEND') >= 0;
+    });
+  }
+
   async function loadKeys() {
     try {
       var res = await WS.api('GET', '/api/keys');
@@ -160,9 +173,10 @@
     }
     var own = state.keys.filter(function (k) { return k.trust === 'OWN' && k.hasPrivateKey; });
     if (own.length) state.ownKeyId = own[0].keyId;
-    fillKeySelect($('encrypt-recipient'), state.keys.filter(function (k) { return k.type === 'KEYPAIR'; }), state.ownKeyId, '选择接收方（谁能打开）');
+    var recipients = recipientKeys();
+    fillKeySelect($('encrypt-recipient'), recipients, state.ownKeyId, '选择接收方（谁能打开）');
     fillKeySelect($('encrypt-signer'), own, state.ownKeyId, '选择签名者（谁签的）');
-    fillKeySelect($('text-recipient'), state.keys.filter(function (k) { return k.type === 'KEYPAIR'; }), state.ownKeyId, '选择接收方（谁能打开）');
+    fillKeySelect($('text-recipient'), recipients, state.ownKeyId, '选择接收方（谁能打开）');
     fillKeySelect($('text-signer'), own, state.ownKeyId, '选择签名者（谁签的）');
     if (!state.keys.length) {
       WS.banner('密钥库里还没有密钥。请先到“密钥与信任”页生成或导入密钥。', 'warning', 8000);
@@ -171,6 +185,9 @@
 
   function fillKeySelect(select, items, preferredKeyId, emptyLabel) {
     if (!select) return;
+    // 重建选项时保留用户当前选择：任务完成后会再次 loadKeys()，
+    // 若总是回退到“我的密钥”，会把已选的联系人静默换掉，导致下一份文件误加密给自己。
+    var previousKeyId = select.value;
     select.textContent = '';
     if (!items.length) {
       select.appendChild(document.createElement('option'));
@@ -181,14 +198,14 @@
     items.forEach(function (k) {
       var opt = document.createElement('option');
       opt.value = k.keyId;
-      opt.textContent = k.alias + '（' + (k.type === 'KEYPAIR' ? '我的密钥对' : '联系人公钥') + '）';
+      opt.textContent = k.alias + '（' + (k.type === 'KEYPAIR' ? '我的密钥对' : '联系人公钥')
+        + (k.trust === 'UNVERIFIED' ? '，未验证' : '') + '）';
       select.appendChild(opt);
     });
-    if (preferredKeyId && items.some(function (k) { return k.keyId === preferredKeyId; })) {
-      select.value = preferredKeyId;
-    } else {
-      select.value = items[0].keyId;
-    }
+    var wanted = [previousKeyId, preferredKeyId].filter(function (keyId) {
+      return !!keyId && items.some(function (k) { return k.keyId === keyId; });
+    })[0];
+    select.value = wanted || items[0].keyId;
   }
 
   /* ================================================================== */

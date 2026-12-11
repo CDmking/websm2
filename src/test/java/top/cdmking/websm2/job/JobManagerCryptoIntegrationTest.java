@@ -59,6 +59,40 @@ class JobManagerCryptoIntegrationTest {
         assertEquals(0, manager.activeCount());
     }
 
+    /**
+     * 回归：接收方只有公钥（对应“导入的联系人公钥”）时，文件加密也必须成功。
+     * 用联系人私钥解密回来，证明信封确实指向该公钥。
+     */
+    @Test
+    void 只有公钥的接收方也能完成文件加解密往返() throws Exception {
+        AppConfig config = new AppConfig();
+        config.setChunkSize(4096);
+        PendingFileRegistry registry = new PendingFileRegistry(tempDir.resolve("data/pending-parts.json"));
+        JobManager manager = new JobManager(config, registry, new DefaultFileCryptoRunner(),
+                Clock.systemDefaultZone(), KeyAliasResolver.NONE);
+
+        Sm2KeyService keyService = new Sm2KeyService();
+        KeyMaterial contact = keyService.generate();
+        KeyMaterial publicOnly = keyService.fromSpki(keyService.toSpki(contact.publicKey()));
+        KeyMaterial signer = keyService.generate();
+        assertNull(publicOnly.privateKey(), "模拟导入的公钥不应带私钥");
+
+        Path input = Files.writeString(tempDir.resolve("给联系人.txt"), "只有公钥也能加密。",
+                StandardCharsets.UTF_8);
+        String encryptId = manager.submitEncrypt(input, null, publicOnly, signer, null);
+        JobView encrypted = await(manager, encryptId, JobState.SUCCEEDED);
+        Path cipher = tempDir.resolve("给联系人.txt.smc");
+        assertTrue(Files.isRegularFile(cipher), "公钥接收方应产生 .smc");
+        assertEquals("给联系人.txt.smc", encrypted.result().fileName());
+
+        Files.delete(input);
+        String decryptId = manager.submitDecrypt(cipher, null, contact, signer, null);
+        JobView decrypted = await(manager, decryptId, JobState.SUCCEEDED);
+        assertEquals("给联系人.txt", decrypted.result().fileName());
+        assertEquals("只有公钥也能加密。", Files.readString(tempDir.resolve("给联系人.txt")));
+        assertEquals(0, manager.activeCount());
+    }
+
     private static JobView await(JobManager manager, String id, JobState expected) throws Exception {
         long deadline = System.currentTimeMillis() + 30_000;
         JobView last = null;
