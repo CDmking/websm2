@@ -1,128 +1,161 @@
 <!DOCTYPE html>
 <html lang="zh-CN" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="_csrf" th:content="${csrfToken}">
+<head th:replace="~{fragments/layout :: head('websm2 · 首次设置')}">
   <title>websm2 · 首次设置</title>
-  <link rel="icon" type="image/svg+xml" href="/img/websm2-icon.svg">
-  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
-  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.css">
-  <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
 <a class="ws-skip-link" href="#main-content">跳到主要内容</a>
 
-<header class="ws-topbar">
-  <div class="container-xl py-2 d-flex flex-wrap align-items-center gap-2">
-    <span class="d-flex align-items-center gap-2 fw-semibold">
-      <img class="ws-brand-mark" src="/img/websm2-icon.svg" alt="" width="36" height="36">
-      websm2 本地国密工具
-    </span>
-    <span class="badge ws-badge-local ms-auto">本地运行 · 文件不上传</span>
+<!-- 首次设置期间密钥库尚不存在，只显示品牌与本地运行标记，不放导航 -->
+<header class="ws-hdr">
+  <div class="ws-hdr__bar">
+    <a class="ws-brand" href="/">
+      <img class="ws-brand__mark" src="/img/websm2-icon.svg" alt="" width="34" height="34">
+      <span class="ws-brand__text">
+        <span class="ws-brand__name">websm2</span>
+        <span class="ws-brand__sub">本地国密工具</span>
+      </span>
+    </a>
+    <div class="ws-hdr__status ws-push-right">
+      <span class="ws-chip ws-chip--local" title="仅监听 127.0.0.1，文件内容不经过网络">
+        <i class="bi bi-shield-lock" aria-hidden="true"></i><span>本地运行 · 文件不上传</span>
+      </span>
+    </div>
   </div>
 </header>
 
-<main id="main-content" class="ws-main ws-main-narrow">
-  <h1 class="h4 mb-3">首次设置（4 步）</h1>
+<main id="main-content" class="ws-main ws-main--narrow">
+  <div class="ws-pagehead">
+    <h1 class="ws-pagehead__title">首次设置</h1>
+    <p class="ws-pagehead__note">约 3 分钟：设置主口令，生成“我的密钥”，再用示例文本做一次加解密自测。</p>
+  </div>
 
   <ol class="ws-wizard-steps" aria-label="设置步骤">
-    <li id="wizard-indicator-1"><span class="ws-step-num" aria-hidden="true">1</span>欢迎</li>
-    <li id="wizard-indicator-2"><span class="ws-step-num" aria-hidden="true">2</span>设置主口令</li>
-    <li id="wizard-indicator-3"><span class="ws-step-num" aria-hidden="true">3</span>生成“我的密钥”</li>
-    <li id="wizard-indicator-4"><span class="ws-step-num" aria-hidden="true">4</span>自测与完成</li>
+    <li id="wizard-indicator-1"><span class="ws-step-num" aria-hidden="true">1</span><span class="ws-step-label">欢迎</span></li>
+    <li id="wizard-indicator-2"><span class="ws-step-num" aria-hidden="true">2</span><span class="ws-step-label">设置主口令</span></li>
+    <li id="wizard-indicator-3"><span class="ws-step-num" aria-hidden="true">3</span><span class="ws-step-label">生成“我的密钥”</span></li>
+    <li id="wizard-indicator-4"><span class="ws-step-num" aria-hidden="true">4</span><span class="ws-step-label">自测与完成</span></li>
   </ol>
 
   <!-- 第 1 步：欢迎 -->
   <section id="wizard-step-1" aria-labelledby="wizard-h-1">
-    <div class="ws-card p-4">
-      <h2 class="h5" id="wizard-h-1">欢迎使用 websm2</h2>
-      <p>这是一个<b>只在你这台电脑上运行</b>的国密（SM2/SM3/SM4）加解密工具：</p>
-      <ul>
-        <li><b>文件不会上传</b>：文件内容只在本机“应用 ↔ 磁盘”之间流动，不经过网络。</li>
-        <li><b>加密需要对方公钥</b>：像一把只能由对方私钥打开的锁；加密给你自己时，用你自己的公钥。</li>
-        <li><b>主口令只保护密钥库</b>：它解锁存放密钥的文件，<b>不会加密你的文件</b>；忘记后无法找回。</li>
+    <div class="ws-card">
+      <div class="ws-card__head">
+        <span class="ws-card__icon" aria-hidden="true"><i class="bi bi-hand-thumbs-up"></i></span>
+        <div class="ws-card__headtext">
+          <h2 class="ws-card__title" id="wizard-h-1">欢迎使用 websm2</h2>
+          <p class="ws-card__note">一个只在你这台电脑上运行的国密（SM2 / SM3 / SM4）加解密工具。</p>
+        </div>
+      </div>
+      <ul class="ws-points">
+        <li>
+          <i class="bi bi-cloud-slash" aria-hidden="true"></i>
+          <div><b>文件不会上传</b><span>文件内容只在本机“应用 ↔ 磁盘”之间流动，不经过网络。</span></div>
+        </li>
+        <li>
+          <i class="bi bi-envelope-paper" aria-hidden="true"></i>
+          <div><b>加密需要对方公钥</b><span>像一把只能由对方私钥打开的锁；加密给你自己时，用你自己的公钥。</span></div>
+        </li>
+        <li>
+          <i class="bi bi-key" aria-hidden="true"></i>
+          <div><b>主口令只保护密钥库</b><span>它解锁存放密钥的文件，<b class="ws-inline-b">不会加密你的文件</b>；忘记后无法找回。</span></div>
+        </li>
       </ul>
-      <p class="ws-muted-note">接下来约 3 分钟：设置主口令 → 生成“我的密钥” → 用一段示例文本做加密/解密自测。</p>
     </div>
   </section>
 
   <!-- 第 2 步：主口令 -->
   <section id="wizard-step-2" aria-labelledby="wizard-h-2" hidden>
-    <div class="ws-card p-4">
-      <h2 class="h5" id="wizard-h-2">设置主口令</h2>
-      <p class="ws-hint">主口令只保护这台电脑上的密钥库，不会加密你的文件。忘记后无法找回，请牢记或妥善记录在安全的地方。</p>
+    <div class="ws-card">
+      <div class="ws-card__head">
+        <span class="ws-card__icon" aria-hidden="true"><i class="bi bi-shield-lock"></i></span>
+        <div class="ws-card__headtext">
+          <h2 class="ws-card__title" id="wizard-h-2">设置主口令</h2>
+          <p class="ws-card__note">主口令只保护这台电脑上的密钥库，不会加密你的文件。忘记后无法找回，请牢记或记录在安全的地方。</p>
+        </div>
+      </div>
       <form id="init-password-form" novalidate>
-        <div class="mb-3">
+        <div class="ws-field">
           <label for="init-password" class="form-label">主口令（10–1024 个字符，建议长短语）</label>
           <div class="input-group">
             <input type="password" class="form-control" id="init-password" autocomplete="new-password">
             <button type="button" class="btn btn-outline-secondary" id="init-toggle-password" aria-pressed="false">显示</button>
           </div>
           <p class="form-text" id="init-strength">请输入主口令。</p>
-          <p class="text-warning mb-0" id="init-caps-hint" hidden>大写锁定（Caps Lock）已开启，请注意大小写。</p>
+          <p class="ws-hint-warn" id="init-caps-hint" hidden>大写锁定（Caps Lock）已开启，请注意大小写。</p>
         </div>
-        <div class="mb-3">
+        <div class="ws-field">
           <label for="init-password-confirm" class="form-label">确认主口令</label>
           <input type="password" class="form-control" id="init-password-confirm" autocomplete="new-password">
         </div>
-        <p class="text-danger" id="init-password-error" role="alert" aria-live="polite"></p>
+        <p class="ws-error-text" id="init-password-error" role="alert" aria-live="polite"></p>
         <button type="button" class="btn btn-primary" id="init-submit-password">设置主口令，继续</button>
       </form>
-      <p class="ws-muted-note mt-3 mb-0">建议不要让浏览器保存主口令；本工具不依赖浏览器密码库，也不在浏览器保存任何内容。</p>
+      <p class="ws-muted-note ws-card__foot">建议不要让浏览器保存主口令；本工具不依赖浏览器密码库，也不在浏览器保存任何内容。</p>
     </div>
   </section>
 
   <!-- 第 3 步：生成我的密钥 -->
   <section id="wizard-step-3" aria-labelledby="wizard-h-3" hidden>
-    <div class="ws-card p-4">
-      <h2 class="h5" id="wizard-h-3">生成“我的密钥”</h2>
-      <p class="ws-hint">“我的密钥”是一对密钥：公钥别人拿去给你加密，私钥只在本机、用主口令加密保存，用来解密和签名。</p>
-      <div class="mb-3">
-        <label for="init-alias" class="form-label">别名（给自己看的名字，可之后修改）</label>
+    <div class="ws-card">
+      <div class="ws-card__head">
+        <span class="ws-card__icon" aria-hidden="true"><i class="bi bi-person-vcard"></i></span>
+        <div class="ws-card__headtext">
+          <h2 class="ws-card__title" id="wizard-h-3">生成“我的密钥”</h2>
+          <p class="ws-card__note">它是一对密钥：公钥给别人拿去加密；私钥只在本机，用主口令加密保存，用来解密和签名。</p>
+        </div>
+      </div>
+      <div class="ws-field">
+        <label for="init-alias" class="form-label">别名（给自己看的名字，之后可修改）</label>
         <input type="text" class="form-control" id="init-alias" value="我的密钥" maxlength="64">
       </div>
-      <p class="text-danger" id="init-generate-error" role="alert" aria-live="polite"></p>
+      <p class="ws-error-text" id="init-generate-error" role="alert" aria-live="polite"></p>
       <button type="button" class="btn btn-primary" id="init-generate">生成密钥对</button>
-      <div class="alert alert-success mt-3 mb-0" id="init-generate-ok" role="status" hidden></div>
-      <div class="mt-3">
-        <button type="button" class="btn btn-success" id="init-to-step4" hidden>继续：自测</button>
+      <div class="alert alert-success ws-alert-slot" id="init-generate-ok" role="status" hidden></div>
+      <div class="ws-actions">
+        <button type="button" class="btn btn-primary" id="init-to-step4" hidden>继续：自测</button>
       </div>
     </div>
   </section>
 
   <!-- 第 4 步：自测与检查清单 -->
   <section id="wizard-step-4" aria-labelledby="wizard-h-4" hidden>
-    <div class="ws-card p-4">
-      <h2 class="h5" id="wizard-h-4">示例文本自测</h2>
-      <p class="ws-hint">用下面这段示例文字做一次“加密给自己 → 再解密回原文”，验证整条链路正常。</p>
-      <div class="mb-3">
-        <label for="init-sample-text" class="form-label">示例文本（可修改）</label>
-        <textarea id="init-sample-text" class="form-control ws-text-area" rows="4">这是一段 websm2 自测示例文本。如果你能读到这句话，说明加密和解密都正常工作。</textarea>
+    <div class="ws-card">
+      <div class="ws-card__head">
+        <span class="ws-card__icon" aria-hidden="true"><i class="bi bi-patch-check"></i></span>
+        <div class="ws-card__headtext">
+          <h2 class="ws-card__title" id="wizard-h-4">示例文本自测</h2>
+          <p class="ws-card__note">用下面这段示例文字做一次“加密给自己，再解密回原文”，验证整条链路正常。</p>
+        </div>
       </div>
-      <p class="text-danger" id="init-selftest-error" role="alert" aria-live="polite"></p>
+      <div class="ws-field">
+        <label for="init-sample-text" class="form-label">示例文本（可修改）</label>
+        <textarea id="init-sample-text" class="form-control ws-textarea" rows="4">这是一段 websm2 自测示例文本。如果你能读到这句话，说明加密和解密都正常工作。</textarea>
+      </div>
+      <p class="ws-error-text" id="init-selftest-error" role="alert" aria-live="polite"></p>
       <button type="button" class="btn btn-primary" id="init-selftest">开始自测（加密 → 解密）</button>
-      <div class="alert mt-3 mb-0" id="init-selftest-ok" role="status" hidden></div>
+      <div class="alert ws-alert-slot" id="init-selftest-ok" role="status" hidden></div>
 
-      <h3 class="h6 mt-4">检查清单</h3>
-      <ul class="mb-3" aria-live="polite">
-        <li id="check-password">○ 尚未设置主口令</li>
-        <li id="check-key">○ 尚未生成密钥</li>
-        <li id="check-selftest">○ 自测未通过</li>
+      <h3 class="ws-subhead">检查清单</h3>
+      <ul class="ws-checklist" aria-live="polite">
+        <li id="check-password" data-done="false">尚未设置主口令</li>
+        <li id="check-key" data-done="false">尚未生成密钥</li>
+        <li id="check-selftest" data-done="false">自测未通过</li>
       </ul>
-      <button type="button" class="btn btn-success" id="init-finish" hidden>完成，进入首页</button>
+      <div class="ws-actions">
+        <button type="button" class="btn btn-success" id="init-finish" hidden>完成，进入首页</button>
+      </div>
     </div>
   </section>
 
   <!-- 向导导航 -->
-  <div class="d-flex gap-2 mt-3">
+  <div class="ws-wizard-nav">
     <button type="button" class="btn btn-outline-secondary" id="wizard-prev" hidden>上一步</button>
     <button type="button" class="btn btn-primary" id="wizard-next">开始设置</button>
   </div>
 </main>
 
-<div id="ws-live-region" class="ws-sr-only" role="status" aria-live="polite"></div>
-<div id="ws-banner-stack" class="ws-banner-stack" aria-live="polite"></div>
+<th:block th:replace="~{fragments/layout :: chrome}"></th:block>
 
 <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 <script src="/js/app.js"></script>
