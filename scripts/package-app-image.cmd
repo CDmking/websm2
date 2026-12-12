@@ -13,7 +13,11 @@ rem   - 运行时模块必须显式补齐（jlink 只带 --add-modules 及其依
 rem     “启动失败”弹窗 + 没有 logs\websm2.log，而不是缺模块本身，容易误判成目录不可写：
 rem       java.desktop       -> java.beans（Spring Boot 属性绑定、logback 配置都要用；
 rem                             缺它连日志文件 appender 建不起来，所以日志也不会出现）
+rem       java.sql           -> java.sql.Date（Thymeleaf 3.1 的 ExpressionUtils 静态初始化会
+rem                             加载 java.sql.*；缺它时首页渲染直接 NoClassDefFoundError，
+rem                             表现是 HTTP 500 + 冒烟失败，而不是启动失败）
 rem       java.security.jgss -> org.ietf.jgss（Tomcat 默认 Realm 引用）
+rem       java.security.sasl -> 由 java.security.jgss 传递带入
 rem       java.naming        -> Tomcat JNDI
 rem       java.management    -> JMX / 管理端点
 rem       java.instrument    -> 字节码增强
@@ -96,7 +100,7 @@ mkdir "dist" 2>nul
     --main-class org.springframework.boot.loader.launch.JarLauncher ^
     --java-options "-Dfile.encoding=UTF-8" ^
     --java-options "-Djava.io.tmpdir=$APPDIR/../data/tmp" ^
-    --add-modules java.desktop,java.security.jgss,java.naming,java.management,java.instrument,jdk.unsupported,jdk.localedata ^
+    --add-modules java.desktop,java.sql,java.security.jgss,java.naming,java.management,java.instrument,jdk.unsupported,jdk.localedata ^
     --dest "%ROOT%\dist"
 if errorlevel 1 (
     popd
@@ -104,7 +108,7 @@ if errorlevel 1 (
 )
 
 rem 冒烟检查：运行时必须带齐上面这些模块，否则打出来的包一启动就“启动失败”
-for %%M in (java.desktop java.security.jgss java.naming java.management) do (
+for %%M in (java.desktop java.sql java.security.jgss java.naming java.management java.instrument jdk.unsupported jdk.localedata) do (
     findstr /C:"%%M" "%ROOT%\dist\websm2\runtime\release" >nul
     if errorlevel 1 (
         echo [package] 错误：运行时缺少模块 %%M，请检查 --add-modules。
@@ -127,7 +131,7 @@ rem 必须等到 instance.json 里的端口能返回 HTTP 200 才算「能启动
 echo [package] 启动冒烟：dist\websm2\websm2.exe（headless）
 call "%~dp0smoke-app-image.cmd" "%ROOT%\dist\websm2\websm2.exe"
 if errorlevel 1 (
-    echo [package] 错误：app-image 启动冒烟失败，日志：%ROOT%\dist\websm2\logs\websm2.log
+    echo [package] 错误：app-image 启动冒烟失败，日志副本：%ROOT%\.tmp\smoke\websm2-fail.log
     popd
     exit /b 1
 )
