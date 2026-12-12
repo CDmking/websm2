@@ -1,282 +1,295 @@
 <!DOCTYPE html>
 <html lang="zh-CN" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="_csrf" th:content="${csrfToken}">
+<head th:replace="~{fragments/layout :: head('websm2 · 密钥与信任')}">
   <title>websm2 · 密钥与信任</title>
-  <link rel="icon" type="image/svg+xml" href="/img/websm2-icon.svg">
-  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
-  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.css">
-  <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
 <a class="ws-skip-link" href="#keys-main">跳到主要内容</a>
 
-<header>
-  <nav class="navbar navbar-expand-lg ws-navbar" aria-label="主导航">
-    <div class="container-xl">
-      <a class="navbar-brand d-flex align-items-center gap-2" href="/">
-        <img class="ws-brand-mark" src="/img/websm2-icon.svg" alt="" width="36" height="36">
-        <span>websm2 本地国密工具</span>
-      </a>
-      <div class="ws-header-badges me-auto ms-3">
-        <span class="badge ws-badge-local">本地运行 · 文件不上传</span>
-        <span class="badge ws-badge-vault" id="ws-vault-badge"
-              th:text="${vaultStatus != null and vaultStatus.sessionState == 'UNLOCKED' ? '密钥库已解锁'
-                     : (vaultStatus != null and vaultStatus.sessionState == 'LOCKED' ? '密钥库已锁定'
-                     : '密钥库状态未知')}">密钥库状态</span>
-        <span class="badge ws-badge-identity" id="ws-identity">身份：—</span>
-      </div>
-      <div class="ws-nav-actions">
-        <a class="btn btn-sm btn-outline-secondary" href="/">首页</a>
-        <a class="btn btn-sm btn-secondary" href="/keys" aria-current="page">密钥与信任</a>
-        <a class="btn btn-sm btn-outline-secondary" href="/help">帮助</a>
-        <button type="button" class="btn btn-sm btn-outline-warning" id="ws-lock-btn">锁定</button>
-        <button type="button" class="btn btn-sm btn-outline-danger" id="ws-quit-btn">退出应用</button>
-      </div>
-    </div>
-  </nav>
-  <div class="container-xl mt-2">
-    <div class="alert alert-warning py-2 mb-0 d-flex flex-wrap align-items-center gap-2" id="ws-autolock-wrap" role="status" hidden>
-      <p class="mb-0" id="ws-autolock-note">会话即将锁定。</p>
-      <button type="button" class="btn btn-sm btn-outline-dark" id="ws-autolock-extend">延长会话</button>
-    </div>
-  </div>
-</header>
+<header th:replace="~{fragments/layout :: header('keys')}"></header>
 
 <main id="keys-main" class="ws-main" data-page="keys">
 
+  <div class="ws-pagehead">
+    <h1 class="ws-pagehead__title">密钥与信任</h1>
+    <p class="ws-pagehead__note">管理本机密钥库里的“我的密钥”和联系人公钥，核对指纹、导入导出、备份恢复。</p>
+  </div>
+
   <!-- 锁定提示（就地解锁） -->
-  <div id="keys-locked-banner" class="ws-card p-4 mb-4" hidden>
-    <h1 class="h5">密钥库尚未解锁</h1>
-    <p class="ws-muted-note" id="keys-locked-message">密钥库已锁定。输入主口令解锁后才能管理密钥。</p>
-    <a class="btn btn-primary mb-2" href="/init" id="keys-init-link" hidden>前往首次设置</a>
-    <form id="locked-unlock-form" novalidate>
-      <label for="locked-unlock-password" class="form-label">主口令</label>
-      <div class="input-group" style="max-width: 24rem;">
-        <input type="password" class="form-control" id="locked-unlock-password" autocomplete="new-password">
-        <button type="submit" class="btn btn-primary" id="locked-unlock-submit">解锁</button>
-      </div>
-      <p class="text-danger mt-2 mb-0" id="keys-locked-error" role="alert" aria-live="polite"></p>
-    </form>
+  <div id="keys-locked-banner" class="ws-card ws-lockpanel" hidden>
+    <span class="ws-lockpanel__icon" aria-hidden="true"><i class="bi bi-lock"></i></span>
+    <div class="ws-lockpanel__body">
+      <h2 class="ws-lockpanel__title">密钥库尚未解锁</h2>
+      <p class="ws-muted-note" id="keys-locked-message">密钥库已锁定。输入主口令解锁后才能管理密钥。</p>
+      <a class="btn btn-primary mb-2" href="/init" id="keys-init-link" hidden>前往首次设置</a>
+      <form id="locked-unlock-form" novalidate>
+        <label for="locked-unlock-password" class="form-label">主口令</label>
+        <div class="input-group ws-inputgroup-narrow">
+          <input type="password" class="form-control" id="locked-unlock-password" autocomplete="new-password">
+          <button type="submit" class="btn btn-primary" id="locked-unlock-submit">解锁</button>
+        </div>
+        <p class="ws-error-text" id="keys-locked-error" role="alert" aria-live="polite"></p>
+      </form>
+    </div>
   </div>
 
   <div id="keys-page">
-    <!-- 密钥列表 -->
-    <section class="ws-card p-3 p-md-4 mb-4" aria-labelledby="keys-list-title">
-      <h2 class="h5" id="keys-list-title"><span class="ws-card-icon" aria-hidden="true"><i class="bi bi-key"></i></span>我的密钥与联系人</h2>
-      <p class="ws-hint">“我的密钥”含私钥（能解密、能签名）；联系人公钥只能用来加密给对方、核对对方签名。</p>
 
-      <div class="row g-2 mb-3">
-        <div class="col-md-6">
-          <label for="keys-search" class="form-label">搜索（按别名或指纹）</label>
-          <input type="search" class="form-control" id="keys-search" placeholder="输入别名或指纹片段">
-        </div>
-        <div class="col-md-6">
-          <label for="keys-filter" class="form-label">筛选</label>
-          <select class="form-select" id="keys-filter">
-            <option value="ALL" selected>全部</option>
-            <option value="OWN">我的密钥</option>
-            <option value="CONTACT">联系人（公钥）</option>
-            <option value="UNVERIFIED">未验证</option>
-          </select>
-        </div>
-      </div>
+    <!-- ============ 左：密钥列表　右：详情 ============ -->
+    <div class="ws-keys-grid">
 
-      <p class="ws-muted-note" id="keys-count" aria-live="polite"></p>
-      <div class="list-group mb-3" id="keys-list"></div>
-
-      <div id="keys-empty" class="text-center py-4" hidden>
-        <p class="mb-3">密钥库还是空的。</p>
-        <button type="button" class="btn btn-primary" id="keys-empty-generate">生成我的第一对密钥</button>
-      </div>
-
-      <div class="row g-2 align-items-end mt-2">
-        <div class="col-md-6">
-          <label for="keys-new-alias" class="form-label">新密钥别名（可选，默认“我的密钥”）</label>
-          <input type="text" class="form-control" id="keys-new-alias" maxlength="64">
-        </div>
-        <div class="col-md-6">
-          <button type="button" class="btn btn-outline-primary" id="keys-generate">生成新密钥对</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- 详情面板 -->
-    <section class="ws-card p-3 p-md-4 mb-4" aria-labelledby="key-detail-title" id="key-detail-section">
-      <h2 class="h5" id="key-detail-title"><span class="ws-card-icon" aria-hidden="true"><i class="bi bi-person-vcard"></i></span>密钥详情</h2>
-      <p class="ws-hint" id="key-detail-empty-hint">在上方列表点选一把密钥，这里会显示详情与操作。</p>
-      <div id="key-detail" hidden></div>
-    </section>
-
-    <!-- 导出：用途卡片 -->
-    <section class="ws-card p-3 p-md-4 mb-4" aria-labelledby="export-title">
-      <h2 class="h5" id="export-title"><span class="ws-card-icon" aria-hidden="true"><i class="bi bi-box-arrow-up"></i></span>导出（与其他工具互操作时用）</h2>
-      <p class="ws-hint">先在上方列表选择一把密钥，再选择导出用途。导出会弹出系统保存对话框，由你决定保存位置。</p>
-      <div class="row g-3">
-        <div class="col-md-4">
-          <div class="ws-card p-3 h-100">
-            <h3 class="h6">公钥（.pub）</h3>
-            <p class="ws-muted-note">发给对方或用于备份公钥；可以公开分享，没有风险。</p>
-            <button type="button" class="btn btn-sm btn-outline-success" id="export-pub-btn">导出公钥…</button>
+      <section class="ws-card" aria-labelledby="keys-list-title">
+        <div class="ws-card__head">
+          <span class="ws-card__icon" aria-hidden="true"><i class="bi bi-key"></i></span>
+          <div class="ws-card__headtext">
+            <h2 class="ws-card__title" id="keys-list-title">我的密钥与联系人</h2>
+            <p class="ws-card__note">“我的密钥”含私钥，能解密、能签名；联系人公钥只能用来加密给对方、核对对方签名。</p>
           </div>
         </div>
-        <div class="col-md-4">
-          <div class="ws-card p-3 h-100 border-danger-subtle">
-            <h3 class="h6 text-danger">私钥（.key，高级）</h3>
-            <p class="ws-muted-note">明文私钥。任何拿到文件的人都能冒充你；只保存到受控目录。</p>
-            <button type="button" class="btn btn-sm btn-outline-danger" id="export-private-btn">导出私钥…</button>
+
+        <div class="ws-toolbar">
+          <div class="ws-field ws-field--grow">
+            <label for="keys-search" class="form-label">搜索</label>
+            <div class="ws-input-icon">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input type="search" class="form-control" id="keys-search" placeholder="输入别名或指纹片段">
+            </div>
+          </div>
+          <div class="ws-field ws-field--filter">
+            <label for="keys-filter" class="form-label">筛选</label>
+            <select class="form-select" id="keys-filter">
+              <option value="ALL" selected>全部</option>
+              <option value="OWN">我的密钥</option>
+              <option value="CONTACT">联系人（公钥）</option>
+              <option value="UNVERIFIED">未验证</option>
+            </select>
           </div>
         </div>
-        <div class="col-md-4">
-          <div class="ws-card p-3 h-100 border-danger-subtle">
-            <h3 class="h6 text-danger">成对（.smpair，高级）</h3>
-            <p class="ws-muted-note">公钥+私钥一个文件，换机迁移用；同样按明文私钥对待。</p>
-            <button type="button" class="btn btn-sm btn-outline-danger" id="export-pair-btn">导出成对…</button>
+
+        <p class="ws-muted-note ws-count" id="keys-count" aria-live="polite"></p>
+        <div class="ws-keylist" id="keys-list"></div>
+
+        <div id="keys-empty" class="ws-empty" hidden>
+          <i class="bi bi-key" aria-hidden="true"></i>
+          <p>密钥库还是空的。</p>
+          <button type="button" class="btn btn-primary" id="keys-empty-generate">生成我的第一对密钥</button>
+        </div>
+
+        <div class="ws-generate-row">
+          <div class="ws-field ws-field--grow">
+            <label for="keys-new-alias" class="form-label">新密钥别名（可选）</label>
+            <input type="text" class="form-control" id="keys-new-alias" maxlength="64" placeholder="默认“我的密钥”">
           </div>
+          <button type="button" class="btn btn-outline-primary" id="keys-generate">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>生成新密钥对
+          </button>
+        </div>
+      </section>
+
+      <section class="ws-card ws-sticky" aria-labelledby="key-detail-title" id="key-detail-section">
+        <div class="ws-card__head">
+          <span class="ws-card__icon" aria-hidden="true"><i class="bi bi-person-vcard"></i></span>
+          <div class="ws-card__headtext">
+            <h2 class="ws-card__title" id="key-detail-title">密钥详情</h2>
+            <p class="ws-card__note" id="key-detail-empty-hint">点选一把密钥，这里会显示详情与操作。</p>
+          </div>
+        </div>
+        <div id="key-detail" hidden></div>
+      </section>
+
+    </div>
+
+    <!-- ============ 左列：导出 + 备份恢复　右列：导入 + 口令与会话 ============ -->
+    <div class="ws-cols">
+
+      <div class="ws-stack">
+
+        <section class="ws-card" aria-labelledby="export-title">
+          <div class="ws-card__head">
+            <span class="ws-card__icon" aria-hidden="true"><i class="bi bi-box-arrow-up"></i></span>
+            <div class="ws-card__headtext">
+              <h2 class="ws-card__title" id="export-title">导出</h2>
+              <p class="ws-card__note">先在列表里选中一把密钥，再选择导出用途；会弹出系统保存对话框，由你决定位置。</p>
+            </div>
+          </div>
+
+          <ul class="ws-plain-list">
+            <li class="ws-export">
+              <div class="ws-export__text">
+                <p class="ws-export__name">公钥（.pub）</p>
+                <p class="ws-export__note">发给对方或备份公钥；可以公开分享，没有风险。</p>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-success" id="export-pub-btn">导出公钥…</button>
+            </li>
+            <li class="ws-export ws-export--danger">
+              <div class="ws-export__text">
+                <p class="ws-export__name">私钥（.key，高级）</p>
+                <p class="ws-export__note">明文私钥。任何拿到文件的人都能冒充你；只保存到受控目录。</p>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-danger" id="export-private-btn">导出私钥…</button>
+            </li>
+            <li class="ws-export ws-export--danger">
+              <div class="ws-export__text">
+                <p class="ws-export__name">成对（.smpair，高级）</p>
+                <p class="ws-export__note">公钥 + 私钥一个文件，换机迁移用；同样按明文私钥对待。</p>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-danger" id="export-pair-btn">导出成对…</button>
+            </li>
+          </ul>
+        </section>
+
+        <section class="ws-card" aria-labelledby="backup-title">
+          <div class="ws-card__head">
+            <span class="ws-card__icon" aria-hidden="true"><i class="bi bi-database"></i></span>
+            <div class="ws-card__headtext">
+              <h2 class="ws-card__title" id="backup-title">备份与恢复</h2>
+              <p class="ws-card__note">密钥库位置：
+                <span class="ws-mono" id="vault-keyring-label"
+                      th:text="${vaultStatus != null ? vaultStatus.keyringLabel : (appInfo != null ? appInfo.keyringLabel : 'data/keyring.wsk')}">data/keyring.wsk</span>
+                （程序目录内，不含绝对路径）。
+              </p>
+            </div>
+          </div>
+
+          <h3 class="ws-subhead">备份</h3>
+          <p class="ws-muted-note">备份仍是主口令加密的密钥库副本，文件名带日期。改主口令后，旧备份需要旧口令。</p>
+          <button type="button" class="btn btn-outline-primary" id="vault-backup-btn">备份密钥库…</button>
+          <p class="ws-alert-slot alert alert-success mt-2 mb-0 py-2" id="vault-backup-result" role="status" hidden></p>
+
+          <h3 class="ws-subhead">从备份恢复</h3>
+          <p class="ws-muted-note">恢复会替换当前密钥库，当前文件保留为 .bak；旧备份需要旧口令。请选择备份文件并输入<b>该备份创建时</b>的主口令。</p>
+          <button type="button" class="btn btn-outline-primary" id="vault-restore-pick">选择备份文件…</button>
+          <p class="ws-restore-picked mt-2 mb-2" id="vault-restore-picked" hidden></p>
+          <div id="vault-restore-preview-wrap" hidden>
+            <div class="ws-restore-row">
+              <div class="ws-field ws-field--grow">
+                <label for="vault-restore-password" class="form-label">该备份的主口令</label>
+                <input type="password" class="form-control" id="vault-restore-password" autocomplete="new-password">
+              </div>
+              <button type="button" class="btn btn-outline-primary" id="vault-restore-preview">预览备份内容</button>
+            </div>
+            <ul class="ws-plain-list ws-restore-preview" id="vault-restore-preview-out" aria-live="polite"></ul>
+            <button type="button" class="btn btn-danger" id="vault-restore-confirm" disabled>确认替换当前密钥库</button>
+          </div>
+          <p class="ws-error-text" id="vault-restore-error" role="alert" aria-live="polite"></p>
+        </section>
+
+        <section class="ws-card" aria-labelledby="settings-title">
+          <div class="ws-card__head">
+            <span class="ws-card__icon" aria-hidden="true"><i class="bi bi-sliders"></i></span>
+            <div class="ws-card__headtext">
+              <h2 class="ws-card__title" id="settings-title">自动锁定</h2>
+              <p class="ws-card__note">改动写入 config/application.yml，重启仍生效。</p>
+            </div>
+          </div>
+
+          <p class="ws-muted-note">多长时间无操作后自动锁定密钥库（5–120 分钟）。任务运行期间不会锁定。</p>
+          <div class="ws-restore-row">
+            <div class="ws-field ws-field--grow">
+              <label for="autolock-minutes" class="form-label">自动锁定（分钟）</label>
+              <input type="number" class="form-control" id="autolock-minutes" min="5" max="120" step="1"
+                     th:value="${vaultStatus != null and vaultStatus.autoLockSeconds != null ? (vaultStatus.autoLockSeconds / 60) : 15}" value="15">
+            </div>
+            <button type="button" class="btn btn-outline-primary" id="autolock-save">保存</button>
+          </div>
+          <p class="ws-error-text" id="autolock-error" role="alert" aria-live="polite"></p>
+        </section>
+
+      </div>
+
+      <div class="ws-stack">
+
+        <section class="ws-card" aria-labelledby="import-title">
+          <div class="ws-card__head">
+            <span class="ws-card__icon" aria-hidden="true"><i class="bi bi-box-arrow-in-down"></i></span>
+            <div class="ws-card__headtext">
+              <h2 class="ws-card__title" id="import-title">导入</h2>
+              <p class="ws-card__note">只接受公钥文本或 .pub / .smpair 文件；.smpair 含明文私钥，需要明确确认，导入前会要求核对指纹。</p>
+            </div>
+          </div>
+
+          <div class="ws-options">
+            <p class="ws-options__title"><i class="bi bi-1-circle" aria-hidden="true"></i>粘贴公钥文本</p>
+            <label for="import-pem" class="form-label">公钥 PEM 文本（以 -----BEGIN PUBLIC KEY----- 开头）</label>
+            <textarea id="import-pem" class="form-control ws-textarea" rows="3"
+                      placeholder="可以直接从聊天窗口粘贴"></textarea>
+            <div class="mt-2">
+              <label for="import-alias-paste" class="form-label">别名（可选，例如“张三”）</label>
+              <input type="text" class="form-control" id="import-alias-paste" maxlength="64">
+            </div>
+            <p class="ws-error-text" id="import-paste-error" role="alert" aria-live="polite"></p>
+            <button type="button" class="btn btn-primary" id="import-paste-submit">
+              <i class="bi bi-box-arrow-in-down" aria-hidden="true"></i>导入公钥
+            </button>
+          </div>
+
+          <div class="ws-options">
+            <p class="ws-options__title"><i class="bi bi-2-circle" aria-hidden="true"></i>选择文件（.pub / .smpair）</p>
+            <label for="import-alias-file" class="form-label">别名（可选）</label>
+            <input type="text" class="form-control" id="import-alias-file" maxlength="64">
+            <p class="ws-muted-note mt-2">点击后会弹出 Windows 文件选择窗口，请选择对方给你的 .pub 或 .smpair 文件。</p>
+            <p class="ws-error-text" id="import-file-error" role="alert" aria-live="polite"></p>
+            <button type="button" class="btn btn-outline-primary" id="import-pick-file">
+              <i class="bi bi-folder2-open" aria-hidden="true"></i>选择文件并导入…
+            </button>
+          </div>
+        </section>
+
+        <section class="ws-card" aria-labelledby="password-title">
+          <div class="ws-card__head">
+            <span class="ws-card__icon" aria-hidden="true"><i class="bi bi-shield-lock"></i></span>
+            <div class="ws-card__headtext">
+              <h2 class="ws-card__title" id="password-title">修改主口令</h2>
+              <p class="ws-card__note">修改后所有私钥用新口令重新加密；旧密文仍可解密，但旧备份文件仍需旧口令。</p>
+            </div>
+          </div>
+          <div class="ws-fields">
+            <div class="ws-field">
+              <label for="cp-old" class="form-label">旧主口令</label>
+              <input type="password" class="form-control" id="cp-old" autocomplete="new-password">
+            </div>
+            <div class="ws-field">
+              <label for="cp-new" class="form-label">新主口令（至少 10 字符）</label>
+              <input type="password" class="form-control" id="cp-new" autocomplete="new-password">
+            </div>
+            <div class="ws-field">
+              <label for="cp-confirm" class="form-label">确认新口令</label>
+              <input type="password" class="form-control" id="cp-confirm" autocomplete="new-password">
+            </div>
+          </div>
+          <p class="ws-error-text" id="change-password-error" role="alert" aria-live="polite"></p>
+          <button type="button" class="btn btn-outline-primary" id="change-password-submit">修改主口令</button>
+          <p class="ws-alert-slot alert alert-info mt-2 mb-0 py-2" id="change-password-note" role="status" hidden></p>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- ============ 关于本机服务（整宽收尾） ============ -->
+    <section class="ws-card" aria-labelledby="about-title">
+      <div class="ws-card__head">
+        <span class="ws-card__icon" aria-hidden="true"><i class="bi bi-info-circle"></i></span>
+        <div class="ws-card__headtext">
+          <h2 class="ws-card__title" id="about-title">关于本机服务</h2>
+          <p class="ws-card__note">版本、端口与运行状态；诊断信息请到<a href="/help">帮助页</a>复制（不含口令与文件路径）。</p>
         </div>
       </div>
-    </section>
-
-    <!-- 导入 -->
-    <section class="ws-card p-3 p-md-4 mb-4" aria-labelledby="import-title">
-      <h2 class="h5" id="import-title"><span class="ws-card-icon" aria-hidden="true"><i class="bi bi-box-arrow-in-down"></i></span>导入（收到对方的公钥/密钥文件）</h2>
-      <p class="ws-hint">只接受公钥文本或 .pub / .smpair 文件；.smpair 含明文私钥，需要明确确认。导入前会要求你核对指纹。</p>
-      <div class="row g-4">
-        <div class="col-md-6">
-          <h3 class="h6">方式一：粘贴公钥文本</h3>
-          <label for="import-pem" class="form-label">公钥 PEM 文本（-----BEGIN PUBLIC KEY----- 开头）</label>
-          <textarea id="import-pem" class="form-control ws-text-area" rows="5"
-                    placeholder="可以直接从聊天窗口粘贴"></textarea>
-          <div class="mt-2">
-            <label for="import-alias-paste" class="form-label">别名（可选，例如“张三”）</label>
-            <input type="text" class="form-control" id="import-alias-paste" maxlength="64">
-          </div>
-          <p class="text-danger mt-2 mb-2" id="import-paste-error" role="alert" aria-live="polite"></p>
-          <button type="button" class="btn btn-primary" id="import-paste-submit">导入公钥</button>
-        </div>
-        <div class="col-md-6">
-          <h3 class="h6">方式二：选择文件（.pub / .smpair）</h3>
-          <label for="import-alias-file" class="form-label">别名（可选）</label>
-          <input type="text" class="form-control mb-2" id="import-alias-file" maxlength="64">
-          <p class="ws-muted-note">点击后会弹出 Windows 文件选择窗口，请选择对方给你的 .pub 或 .smpair 文件。</p>
-          <p class="text-danger" id="import-file-error" role="alert" aria-live="polite"></p>
-          <button type="button" class="btn btn-outline-primary" id="import-pick-file">选择文件并导入…</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- 备份 / 恢复 -->
-    <section class="ws-card p-3 p-md-4 mb-4" aria-labelledby="backup-title">
-      <h2 class="h5" id="backup-title"><span class="ws-card-icon" aria-hidden="true"><i class="bi bi-database"></i></span>备份与恢复</h2>
-      <p class="ws-hint">密钥库位置：<span class="ws-mono" id="vault-keyring-label" th:text="${vaultStatus != null ? vaultStatus.keyringLabel : (appInfo != null ? appInfo.keyringLabel : 'data/keyring.wsk')}">data/keyring.wsk</span>（程序目录内，不含绝对路径）。</p>
-
-      <h3 class="h6 mt-3">备份</h3>
-      <p class="ws-muted-note">备份仍是主口令加密的密钥库副本，文件名带日期。改主口令后，旧备份需要旧口令。</p>
-      <button type="button" class="btn btn-outline-primary" id="vault-backup-btn">备份密钥库…</button>
-      <p class="alert alert-success mt-2 mb-0 py-2" id="vault-backup-result" role="status" hidden></p>
-
-      <h3 class="h6 mt-4">从备份恢复</h3>
-      <p class="ws-hint">恢复会替换当前密钥库，当前文件保留为 .bak；旧备份需要旧口令。请选择备份文件并输入<b>该备份创建时</b>的主口令。</p>
-      <button type="button" class="btn btn-outline-primary" id="vault-restore-pick">选择备份文件…</button>
-      <p class="mt-2 mb-2" id="vault-restore-picked" hidden></p>
-      <div id="vault-restore-preview-wrap" hidden>
-        <div class="row g-2 align-items-end" style="max-width: 30rem;">
-          <div class="col-8">
-            <label for="vault-restore-password" class="form-label">该备份的主口令</label>
-            <input type="password" class="form-control" id="vault-restore-password" autocomplete="new-password">
-          </div>
-          <div class="col-4">
-            <button type="button" class="btn btn-outline-primary w-100" id="vault-restore-preview">预览备份内容</button>
-          </div>
-        </div>
-        <ul class="mt-3 mb-2" id="vault-restore-preview-out" aria-live="polite"></ul>
-        <button type="button" class="btn btn-danger" id="vault-restore-confirm" disabled>确认替换当前密钥库</button>
-      </div>
-      <p class="text-danger mt-2 mb-0" id="vault-restore-error" role="alert" aria-live="polite"></p>
-    </section>
-
-    <!-- 设置 / 关于 / 诊断 -->
-    <section class="ws-card p-3 p-md-4 mb-4" aria-labelledby="settings-title">
-      <h2 class="h5" id="settings-title"><span class="ws-card-icon" aria-hidden="true"><i class="bi bi-sliders"></i></span>设置 / 关于 / 诊断</h2>
-
-      <h3 class="h6 mt-3">关于（本机服务）</h3>
-      <dl class="row mb-3">
-        <dt class="col-sm-4 col-6">版本</dt><dd class="col-sm-8 col-6 ws-mono" id="about-version" th:text="${appInfo != null ? appInfo.version : '0.0.1'}">0.0.1</dd>
-        <dt class="col-sm-4 col-6">端口</dt><dd class="col-sm-8 col-6 ws-mono" id="about-port" th:text="${appInfo != null ? appInfo.port : 8080}">8080</dd>
-        <dt class="col-sm-4 col-6">地址</dt><dd class="col-sm-8 col-6 ws-mono" id="about-url" th:text="${appInfo != null ? appInfo.url : 'http://127.0.0.1:10030'}">http://127.0.0.1:10030</dd>
-        <dt class="col-sm-4 col-6">密钥库标签</dt><dd class="col-sm-8 col-6 ws-mono" id="about-keyring" th:text="${appInfo != null ? appInfo.keyringLabel : (vaultStatus != null ? vaultStatus.keyringLabel : 'data/keyring.wsk')}">data/keyring.wsk</dd>
-        <dt class="col-sm-4 col-6">日志标签</dt><dd class="col-sm-8 col-6 ws-mono" id="about-log" th:text="${appInfo != null ? appInfo.logLabel : 'logs/websm2.log'}">logs/websm2.log</dd>
-        <dt class="col-sm-4 col-6">密钥库会话状态</dt><dd class="col-sm-8 col-6" id="about-vault-state" th:text="${appInfo != null ? appInfo.vaultState : '—'}">—</dd>
-        <dt class="col-sm-4 col-6">密钥库文件状态</dt><dd class="col-sm-8 col-6" id="about-vault-file-state" th:text="${appInfo != null ? appInfo.vaultFileState : '—'}">—</dd>
-        <dt class="col-sm-4 col-6">活动任务数</dt><dd class="col-sm-8 col-6" id="about-active-jobs" th:text="${appInfo != null ? appInfo.activeJobs : 0}">0</dd>
+      <dl class="row ws-kv">
+        <dt class="col-sm-2 col-6">版本</dt><dd class="col-sm-4 col-6 ws-mono" id="about-version" th:text="${appInfo != null ? appInfo.version : '0.0.1'}">0.0.1</dd>
+        <dt class="col-sm-2 col-6">端口</dt><dd class="col-sm-4 col-6 ws-mono" id="about-port" th:text="${appInfo != null ? appInfo.port : 8080}">8080</dd>
+        <dt class="col-sm-2 col-6">会话状态</dt><dd class="col-sm-4 col-6" id="about-vault-state" th:text="${appInfo != null ? appInfo.vaultState : '—'}">—</dd>
+        <dt class="col-sm-2 col-6">文件状态</dt><dd class="col-sm-4 col-6" id="about-vault-file-state" th:text="${appInfo != null ? appInfo.vaultFileState : '—'}">—</dd>
+        <dt class="col-sm-2 col-6">活动任务数</dt><dd class="col-sm-4 col-6" id="about-active-jobs" th:text="${appInfo != null ? appInfo.activeJobs : 0}">0</dd>
+        <dt class="col-sm-2 col-6">日志标签</dt><dd class="col-sm-4 col-6 ws-mono" id="about-log" th:text="${appInfo != null ? appInfo.logLabel : 'logs/websm2.log'}">logs/websm2.log</dd>
+        <dt class="col-sm-2 col-6">地址</dt><dd class="col-sm-10 col-6 ws-mono" id="about-url" th:text="${appInfo != null ? appInfo.url : 'http://127.0.0.1:10030'}">http://127.0.0.1:10030</dd>
+        <dt class="col-sm-2 col-6">密钥库标签</dt><dd class="col-sm-10 col-6 ws-mono" id="about-keyring" th:text="${appInfo != null ? appInfo.keyringLabel : (vaultStatus != null ? vaultStatus.keyringLabel : 'data/keyring.wsk')}">data/keyring.wsk</dd>
       </dl>
-
-      <h3 class="h6 mt-4">自动锁定</h3>
-      <p class="ws-muted-note">多长时间无操作后自动锁定密钥库（5–120 分钟）。修改会写回程序目录的 config/application.yml，重启仍生效；任务运行期间不会锁定。</p>
-      <div class="row g-2 align-items-end" style="max-width: 26rem;">
-        <div class="col-6">
-          <label for="autolock-minutes" class="form-label">自动锁定（分钟）</label>
-          <input type="number" class="form-control" id="autolock-minutes" min="5" max="120" step="1"
-                 th:value="${vaultStatus != null and vaultStatus.autoLockSeconds != null ? (vaultStatus.autoLockSeconds / 60) : 15}" value="15">
-        </div>
-        <div class="col-6">
-          <button type="button" class="btn btn-outline-primary w-100" id="autolock-save">保存</button>
-        </div>
-      </div>
-      <p class="text-danger mt-2 mb-0" id="autolock-error" role="alert" aria-live="polite"></p>
-
-      <h3 class="h6 mt-4">修改主口令</h3>
-      <p class="ws-muted-note">修改后所有私钥用新口令重新加密；旧密文仍可解密，但旧备份文件仍需旧口令。</p>
-      <div class="row g-2" style="max-width: 30rem;">
-        <div class="col-12">
-          <label for="cp-old" class="form-label">旧主口令</label>
-          <input type="password" class="form-control" id="cp-old" autocomplete="new-password">
-        </div>
-        <div class="col-md-6">
-          <label for="cp-new" class="form-label">新主口令（至少 10 字符）</label>
-          <input type="password" class="form-control" id="cp-new" autocomplete="new-password">
-        </div>
-        <div class="col-md-6">
-          <label for="cp-confirm" class="form-label">确认新口令</label>
-          <input type="password" class="form-control" id="cp-confirm" autocomplete="new-password">
-        </div>
-      </div>
-      <p class="text-danger mt-2 mb-2" id="change-password-error" role="alert" aria-live="polite"></p>
-      <button type="button" class="btn btn-outline-primary" id="change-password-submit">修改主口令</button>
-      <p class="alert alert-info mt-2 mb-0 py-2" id="change-password-note" role="status" hidden></p>
-
-      <h3 class="h6 mt-4">诊断</h3>
-      <p class="ws-muted-note">如需排查问题，请到<a href="/help">帮助页</a>使用“复制诊断信息”（不含口令与文件路径）。</p>
     </section>
+
   </div>
 </main>
 
-<div id="ws-live-region" class="ws-sr-only" role="status" aria-live="polite"></div>
-<div id="ws-banner-stack" class="ws-banner-stack" aria-live="polite"></div>
-
-<div class="modal fade" id="ws-confirm-modal" tabindex="-1" aria-labelledby="ws-confirm-title" aria-hidden="true">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h2 class="modal-title h5" id="ws-confirm-title">请确认</h2>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="取消"></button>
-      </div>
-      <div class="modal-body">
-        <div id="ws-confirm-body"></div>
-        <div class="form-check mt-3" id="ws-confirm-checkbox-wrap" hidden>
-          <input class="form-check-input" type="checkbox" id="ws-confirm-checkbox">
-          <label class="form-check-label" for="ws-confirm-checkbox" id="ws-confirm-checkbox-label"></label>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" id="ws-confirm-cancel">取消</button>
-        <button type="button" class="btn btn-primary" id="ws-confirm-ok">确认</button>
-      </div>
-    </div>
-  </div>
-</div>
+<th:block th:replace="~{fragments/layout :: chrome}"></th:block>
 
 <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 <script src="/js/app.js"></script>
