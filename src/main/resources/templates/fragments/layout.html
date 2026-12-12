@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org">
+<!--
+  公共版式片段（只被其他模板引用，本身不作为页面渲染）。
+
+  片段：
+    head(title)      文档头：字符集、视口、CSRF、标题、样式表
+    header(active)   页头：品牌 / 页面导航 / 状态胶囊 / 锁定与退出
+    chrome           屏幕阅读器实时区、站内横幅栈、通用确认弹窗
+
+  约定：样式全部在 /css/app.css 中定义，模板不放行内样式，
+        依赖 JS 的元素 id 一律不变（vault.js / keys.js / app.js 按 id 取节点）。
+-->
+<head th:fragment="head(title)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="_csrf" th:content="${csrfToken}">
+  <title th:text="${title}">websm2</title>
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" type="image/svg+xml" href="/img/websm2-icon.svg">
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.css">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+
+<!-- ================= 页头 ================= -->
+<header th:fragment="header(active)" class="ws-hdr">
+  <div class="ws-hdr__bar">
+    <a class="ws-brand" href="/">
+      <img class="ws-brand__mark" src="/img/websm2-icon.svg" alt="" width="34" height="34">
+      <span class="ws-brand__text">
+        <span class="ws-brand__name">websm2</span>
+        <span class="ws-brand__sub">本地国密工具</span>
+      </span>
+    </a>
+
+    <nav class="ws-nav" aria-label="主导航">
+      <a class="ws-nav__link" href="/"
+         th:classappend="${active == 'home' ? 'is-active' : ''}"
+         th:attr="aria-current=${active == 'home' ? 'page' : null}">首页</a>
+      <a class="ws-nav__link" href="/keys"
+         th:classappend="${active == 'keys' ? 'is-active' : ''}"
+         th:attr="aria-current=${active == 'keys' ? 'page' : null}">密钥与信任</a>
+      <a class="ws-nav__link" href="/help"
+         th:classappend="${active == 'help' ? 'is-active' : ''}"
+         th:attr="aria-current=${active == 'help' ? 'page' : null}">帮助</a>
+    </nav>
+
+    <div class="ws-hdr__status">
+      <span class="ws-chip ws-chip--local" title="仅监听 127.0.0.1，文件内容不经过网络">
+        <i class="bi bi-shield-lock" aria-hidden="true"></i><span>本地运行</span>
+      </span>
+      <span class="ws-chip ws-chip--vault" id="ws-vault-badge" title="密钥库状态"
+            th:data-state="${vaultStatus != null and vaultStatus.sessionState == 'UNLOCKED' ? 'UNLOCKED'
+                           : (vaultStatus != null and vaultStatus.sessionState == 'LOCKED' ? 'LOCKED'
+                           : (vaultStatus != null and vaultStatus.sessionState == 'UNINITIALIZED' ? 'UNINITIALIZED' : 'ERROR'))}"
+            th:text="${vaultStatus != null and vaultStatus.sessionState == 'UNLOCKED' ? '密钥库已解锁'
+                     : (vaultStatus != null and vaultStatus.sessionState == 'LOCKED' ? '密钥库已锁定'
+                     : '密钥库状态未知')}">密钥库状态</span>
+      <span class="ws-chip ws-chip--identity" id="ws-identity" title="解锁密钥库后显示当前身份">身份：—</span>
+    </div>
+
+    <div class="ws-hdr__actions">
+      <button type="button" class="ws-iconbtn" id="ws-lock-btn"
+              title="锁定密钥库" aria-label="锁定密钥库">
+        <i class="bi bi-lock" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="ws-iconbtn ws-iconbtn--danger" id="ws-quit-btn"
+              title="退出应用" aria-label="退出应用">
+        <i class="bi bi-power" aria-hidden="true"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="ws-autolock" id="ws-autolock-wrap" role="status" hidden>
+    <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+    <p id="ws-autolock-note">会话即将锁定。</p>
+    <button type="button" class="btn btn-sm btn-outline-warning" id="ws-autolock-extend">延长会话</button>
+  </div>
+</header>
+
+<!-- ================= 全局挂件（每个页面末尾都引用） ================= -->
+<div th:fragment="chrome">
+  <div id="ws-live-region" class="ws-sr-only" role="status" aria-live="polite"></div>
+  <div id="ws-banner-stack" class="ws-banner-stack" aria-live="polite"></div>
+
+  <div class="modal fade" id="ws-confirm-modal" tabindex="-1" aria-labelledby="ws-confirm-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title" id="ws-confirm-title">请确认</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="取消"></button>
+        </div>
+        <div class="modal-body">
+          <div id="ws-confirm-body"></div>
+          <div class="form-check ws-confirm-check" id="ws-confirm-checkbox-wrap" hidden>
+            <input class="form-check-input" type="checkbox" id="ws-confirm-checkbox">
+            <label class="form-check-label" for="ws-confirm-checkbox" id="ws-confirm-checkbox-label"></label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="ws-confirm-cancel">取消</button>
+          <button type="button" class="btn btn-primary" id="ws-confirm-ok">确认</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
