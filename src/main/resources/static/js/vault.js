@@ -362,6 +362,9 @@
     if (enc) enc.disabled = state.locked || !hasSelection || state.dialogPurpose !== 'FILE_ENCRYPT';
     if (dec) dec.disabled = state.locked || !hasSelection || state.dialogPurpose !== 'FILE_DECRYPT';
     if (saveAs) saveAs.hidden = true; // 仅在预检失败需要“另存为”时显示
+    // 选中文件后不再需要“先选择文件”的提示
+    var hint = WS.qs('#file-card .ws-actions__hint');
+    if (hint) hint.hidden = hasSelection;
   }
 
   /* ------------------------------------------------------------------ */
@@ -417,7 +420,7 @@
 
     if (preview.signerFingerprint) {
       var fpWrap = document.createElement('div');
-      fpWrap.className = 'mb-2';
+      fpWrap.className = 'ws-fp-row';
       var fpLabel = document.createElement('span');
       fpLabel.className = 'ws-muted-note';
       fpLabel.textContent = '签名者指纹：';
@@ -428,7 +431,7 @@
       fpWrap.appendChild(fp);
       var copyBtn = document.createElement('button');
       copyBtn.type = 'button';
-      copyBtn.className = 'btn btn-sm btn-outline-secondary ms-2';
+      copyBtn.className = 'btn btn-sm btn-outline-secondary';
       copyBtn.textContent = '复制指纹';
       copyBtn.addEventListener('click', function () {
         WS.copyWithFeedback(preview.signerFingerprint, '指纹已复制');
@@ -813,25 +816,36 @@
     if (!list) return;
     list.textContent = '';
     if (!items.length) {
-      var empty = document.createElement('p');
-      empty.className = 'ws-muted-note mb-0';
-      empty.textContent = '本进程还没有任务记录。';
-      list.appendChild(empty);
+      // 没有任务时不渲染整块空卡，避免页面上出现一条孤立的占位文字
+      list.hidden = true;
       return;
     }
+    list.hidden = false;
     var heading = document.createElement('h3');
-    heading.className = 'h6';
-    heading.textContent = '最近任务（刷新后自动恢复，不保存在浏览器）';
+    heading.className = 'ws-recent__title';
+    var headingIcon = document.createElement('i');
+    headingIcon.className = 'bi bi-clock-history';
+    headingIcon.setAttribute('aria-hidden', 'true');
+    heading.appendChild(headingIcon);
+    heading.appendChild(document.createTextNode('最近任务（刷新后自动恢复，不保存在浏览器）'));
     list.appendChild(heading);
     items.slice(0, 5).forEach(function (job) {
       var row = document.createElement('div');
-      row.className = 'd-flex flex-wrap align-items-center gap-2 border-bottom py-2';
-      var label = document.createElement('span');
-      label.className = 'flex-grow-1';
+      row.className = 'ws-recent__row';
       var stateText = { RUNNING: '进行中', QUEUED: '排队中', SUCCEEDED: '已完成', FAILED: '失败', CANCELED: '已取消', EXPIRED: '已过期' }[job.state] || job.state;
+
+      var state = document.createElement('span');
+      state.className = 'ws-recent__state';
+      state.dataset.state = job.state;
+      state.textContent = stateText;
+      row.appendChild(state);
+
+      var label = document.createElement('span');
+      label.className = 'ws-recent__main';
       label.textContent = (job.kind === 'FILE_ENCRYPT' ? '加密' : '解密') + ' · ' +
-        ((job.result && job.result.fileName) || '—') + ' · ' + stateText;
+        ((job.result && job.result.fileName) || '—');
       row.appendChild(label);
+
       var viewBtn = document.createElement('button');
       viewBtn.type = 'button';
       viewBtn.className = 'btn btn-sm btn-outline-secondary';
@@ -1351,9 +1365,15 @@
     var c1 = $('check-password');
     var c2 = $('check-key');
     var c3 = $('check-selftest');
-    if (c1) c1.textContent = wizard.initialized ? '✓ 已设置主口令' : '○ 尚未设置主口令';
-    if (c2) c2.textContent = wizard.ownKey ? '✓ 已生成“我的密钥”' : '○ 尚未生成密钥';
-    if (c3) c3.textContent = wizard.selfTestPassed ? '✓ 自测通过' : '○ 自测未通过';
+    // 勾选图标由 CSS 按 data-done 绘制，这里只写文案与状态
+    function mark(el, done, doneText, todoText) {
+      if (!el) return;
+      el.dataset.done = done ? 'true' : 'false';
+      el.textContent = done ? doneText : todoText;
+    }
+    mark(c1, wizard.initialized, '已设置主口令', '尚未设置主口令');
+    mark(c2, !!wizard.ownKey, '已生成“我的密钥”', '尚未生成密钥');
+    mark(c3, wizard.selfTestPassed, '自测通过', '自测未通过');
   }
 
   /* ================================================================== */
