@@ -744,13 +744,53 @@ window.WS = (function () {
   }
 
   /* ------------------------------------------------------------------ */
-  /* 自动初始化：页头与帮助页（幂等，页面脚本可重复调用）                  */
+  /* 分段切换（首页“文件 / 文本”）                                        */
+  /* 标记：按钮 [data-ws-tab="x"]，面板 [data-ws-panel="x"]；仅切换 hidden。 */
+  /* ------------------------------------------------------------------ */
+
+  function initTabs() {
+    var tabs = qsa('[data-ws-tab]');
+    if (!tabs.length || tabs[0].dataset.bound) return;
+
+    function activate(name, focus) {
+      tabs.forEach(function (tab) {
+        var on = tab.dataset.wsTab === name;
+        tab.classList.toggle('is-active', on);
+        tab.setAttribute('aria-selected', on ? 'true' : 'false');
+        tab.tabIndex = on ? 0 : -1;
+        if (on && focus) tab.focus();
+      });
+      qsa('[data-ws-panel]').forEach(function (panel) {
+        panel.hidden = panel.dataset.wsPanel !== name;
+      });
+    }
+
+    tabs.forEach(function (tab, index) {
+      tab.dataset.bound = '1';
+      tab.addEventListener('click', function () { activate(tab.dataset.wsTab, false); });
+      tab.addEventListener('keydown', function (e) {
+        var next = null;
+        if (e.key === 'ArrowRight') next = tabs[(index + 1) % tabs.length];
+        else if (e.key === 'ArrowLeft') next = tabs[(index - 1 + tabs.length) % tabs.length];
+        else if (e.key === 'Home') next = tabs[0];
+        else if (e.key === 'End') next = tabs[tabs.length - 1];
+        if (next) {
+          e.preventDefault();
+          activate(next.dataset.wsTab, true);
+        }
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 自动初始化：页头、分段切换与帮助页（幂等，页面脚本可重复调用）        */
   /* ------------------------------------------------------------------ */
 
   function autoInit() {
     if (qs('#ws-quit-btn') || qs('#ws-vault-badge')) {
       initHeader();
     }
+    initTabs();
     initHelpPage();
   }
   if (document.readyState === 'loading') {
@@ -777,7 +817,7 @@ window.WS = (function () {
     pollDialog: pollDialog, cancelDialog: cancelDialog,
     phaseLabel: phaseLabel,
     refreshVaultStatus: refreshVaultStatus, refreshIdentity: refreshIdentity,
-    initHeader: initHeader,
+    initHeader: initHeader, initTabs: initTabs,
     setUnloadGuard: setUnloadGuard,
     initHelpPage: initHelpPage,
     vaultStatus: function () { return vaultStatusCache; }
