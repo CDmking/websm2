@@ -16,8 +16,9 @@ rem  为什么不把 --websm2.home 指到别处：启动参数里的
 rem  -Djava.io.tmpdir=$APPDIR/../data/tmp 是相对 app-image 的，改 home 会让
 rem  临时目录和 home 对不上；这里直接对打出来的 image 做冒烟。
 rem
-rem  依赖：curl.exe（Windows 10 1803+ 自带）。端口与 pid 从 data\instance.json 读，
-rem  tasklist 只用于「已有实例」守卫，取不到时自动跳过。
+rem  依赖：curl.exe（Windows 10 1803+ 自带）、powershell.exe（失败时截取日志用，
+rem  Windows 10/11 自带）。端口与 pid 从 data\instance.json 读，tasklist 只用于
+rem  「已有实例」守卫，取不到时自动跳过。
 rem
 rem  退出码：0 通过；1 冒烟失败；2 找不到启动器；3 环境不满足（缺 curl / 已有实例）。
 rem
@@ -113,11 +114,36 @@ exit /b 0
 
 :fail
 call :stop
-echo [smoke] 失败。日志：%LOG%
+echo [smoke] 失败。
+rem 日志先复制到 WORK：失败后同样要清理 image（否则 app-image 不可直接分发，而且
+rem 下一次脚本开头的 rmdir /s /q dist 会被这些运行期文件挡住）
+set "FAILED_LOG="
 if exist "%LOG%" (
-    echo ----- 日志末尾 -----
+    if not exist "%WORK%" mkdir "%WORK%" 2>nul
+    copy /y "%LOG%" "%WORK%\websm2-fail.log" >nul 2>nul
+    if exist "%WORK%\websm2-fail.log" set "FAILED_LOG=%WORK%\websm2-fail.log"
+)
+if defined FAILED_LOG (
+    echo [smoke] 日志副本：%FAILED_LOG%
+) else (
+    echo [smoke] 日志：%LOG%
+)
+rem 非 200 时先把响应体首行打出来：GlobalExceptionHandler 的 JSON 里带 detail / requestId，
+rem 是区分「模板渲染炸了」「端口指向了别的服务」的最快线索，不必去翻日志
+if exist "%WORK%\body.html" (
+    echo ----- 响应正文首行 -----
+    call :body_head
+    echo ------------------------
+)
+if exist "%LOG%" (
+    echo ----- 日志：第一条 ERROR 起的 25 行 -----
+    call :from_error
+    echo ----- 日志末尾 20 行 -----
     call :tail_log
     echo --------------------
+)
+for %%D in (config data logs) do (
+    if exist "%IMAGE_DIR%\%%D" call :rmtree "%IMAGE_DIR%\%%D"
 )
 exit /b 1
 
@@ -167,6 +193,30 @@ if not defined TOTAL set "TOTAL=0"
 set /a SKIP=TOTAL-20
 if !SKIP! LSS 0 set "SKIP=0"
 more +!SKIP! "%LOG%"
+exit /b 0
+
+:from_error
+rem 从日志第一条 ERROR 行开始打印 25 行：root cause 通常在头部堆栈里，
+rem 只打末尾 20 行时看到的往往是第二个异常（错误页自身写失败的堆栈）
+rem 用 PowerShell 截取而不是 for /f：cmd 在 EnableDelayedExpansion 下会吃掉日志里的
+rem “!”，而堆栈里的 jar!/ 路径正好带这个字符；powershell.exe 是 Windows 10/11 自带。
+set "FIRST="
+for /f "usebackq tokens=1 delims=:" %%A in (`findstr /n /c:" ERROR " "%LOG%" 2^>nul`) do (
+    if not defined FIRST set "FIRST=%%A"
+)
+if not defined FIRST (
+    echo （日志里没有 ERROR 行）
+    exit /b 0
+)
+set /a SKIP=!FIRST!-1
+powershell -NoProfile -Command "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; Get-Content -LiteralPath '%LOG%' | Select-Object -Skip %SKIP% -First 25"
+exit /b 0
+
+:body_head
+rem 只打第一行：错误 JSON 是单行，够看出 code / detail；HTML 正文则只给首行
+set "HEAD="
+for /f "usebackq delims=" %%L in ("%WORK%\body.html") do if not defined HEAD set "HEAD=%%L"
+if defined HEAD echo(!HEAD!
 exit /b 0
 
 :rmtree
