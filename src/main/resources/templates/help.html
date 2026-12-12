@@ -1,178 +1,185 @@
 <!DOCTYPE html>
 <html lang="zh-CN" data-bs-theme="dark" xmlns:th="http://www.thymeleaf.org">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="_csrf" th:content="${csrfToken}">
+<head th:replace="~{fragments/layout :: head('websm2 · 帮助')}">
   <title>websm2 · 帮助</title>
-  <link rel="icon" type="image/svg+xml" href="/img/websm2-icon.svg">
-  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
-  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.css">
-  <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
 <a class="ws-skip-link" href="#main-content">跳到主要内容</a>
 
-<header>
-  <nav class="navbar navbar-expand-lg ws-navbar" aria-label="主导航">
-    <div class="container-xl">
-      <a class="navbar-brand d-flex align-items-center gap-2" href="/">
-        <img class="ws-brand-mark" src="/img/websm2-icon.svg" alt="" width="36" height="36">
-        <span>websm2 本地国密工具</span>
-      </a>
-      <div class="ws-header-badges me-auto ms-3">
-        <span class="badge ws-badge-local">本地运行 · 文件不上传</span>
-        <span class="badge ws-badge-vault" id="ws-vault-badge"
-              th:text="${vaultStatus != null and vaultStatus.sessionState == 'UNLOCKED' ? '密钥库已解锁'
-                     : (vaultStatus != null and vaultStatus.sessionState == 'LOCKED' ? '密钥库已锁定'
-                     : '密钥库状态未知')}">密钥库状态</span>
-        <span class="badge ws-badge-identity" id="ws-identity">身份：—</span>
-      </div>
-      <div class="ws-nav-actions">
-        <a class="btn btn-sm btn-outline-secondary" href="/">首页</a>
-        <a class="btn btn-sm btn-outline-secondary" href="/keys">密钥与信任</a>
-        <a class="btn btn-sm btn-secondary" href="/help" aria-current="page">帮助</a>
-        <button type="button" class="btn btn-sm btn-outline-warning" id="ws-lock-btn">锁定</button>
-        <button type="button" class="btn btn-sm btn-outline-danger" id="ws-quit-btn">退出应用</button>
-      </div>
+<header th:replace="~{fragments/layout :: header('help')}"></header>
+
+<main id="main-content" class="ws-main">
+  <div class="ws-pagehead">
+    <h1 class="ws-pagehead__title">帮助</h1>
+    <p class="ws-pagehead__note">常见问题、隐私边界与诊断信息。三分钟读完就能上手。</p>
+  </div>
+
+  <div class="ws-help">
+    <div class="ws-help__body">
+
+      <!-- 常见问题 -->
+      <section class="ws-card" id="faq" aria-labelledby="faq-title">
+        <div class="ws-card__head">
+          <span class="ws-card__icon" aria-hidden="true"><i class="bi bi-question-circle"></i></span>
+          <div class="ws-card__headtext">
+            <h2 class="ws-card__title" id="faq-title">常见问题</h2>
+            <p class="ws-card__note">五个最常被问到的问题。</p>
+          </div>
+        </div>
+
+        <div class="accordion ws-accordion" id="faq-accordion">
+
+          <div class="accordion-item">
+            <h3 class="accordion-header">
+              <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                      data-bs-target="#faq-1" aria-expanded="false" aria-controls="faq-1">
+                <span class="ws-accordion__num" aria-hidden="true">1</span>
+                <span class="ws-accordion__text">我的文件会上传到网上吗？</span>
+              </button>
+            </h3>
+            <div id="faq-1" class="accordion-collapse collapse" data-bs-parent="#faq-accordion">
+              <div class="accordion-body">
+                <p><b>不会。</b>本工具只运行在你自己的电脑上（仅监听本机回环地址 127.0.0.1）。文件内容只在“本机应用 ↔ 本机磁盘”之间流动，浏览器页面只拿到文件名、大小等元数据，不上传文件内容，也没有任何外部网络请求。</p>
+                <p class="mb-0">但请注意边界：本工具能保证“不上传”，无法保证同电脑上其他软件（如浏览器扩展）读不到页面内容——见下方“隐私边界”。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="accordion-item">
+            <h3 class="accordion-header">
+              <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                      data-bs-target="#faq-2" aria-expanded="false" aria-controls="faq-2">
+                <span class="ws-accordion__num" aria-hidden="true">2</span>
+                <span class="ws-accordion__text">为什么加密还需要对方的公钥？它和“给文件设个密码”有什么不同？</span>
+              </button>
+            </h3>
+            <div id="faq-2" class="accordion-collapse collapse" data-bs-parent="#faq-accordion">
+              <div class="accordion-body">
+                <p>这是<b>公钥信封</b>加密，不是压缩软件那种“一个口令开所有文件”：</p>
+                <ul>
+                  <li>加密时使用<b>接收方的公钥</b>：就像放进一个只有对方私钥能打开的信封。</li>
+                  <li>所以“发给同事”需要同事的公钥；“加密给自己”用你自己的公钥即可。</li>
+                  <li>加密时还会用你的私钥做<b>签名</b>，对方解密前会先验签，确认文件确实是你发的、且没有被篡改。</li>
+                  <li class="mb-0">本工具<b>没有</b>“用一串口令直接加密文件”的模式，也不会提供：口令容易被猜或忘记，且无法做签名与身份核对。</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="accordion-item">
+            <h3 class="accordion-header">
+              <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                      data-bs-target="#faq-3" aria-expanded="false" aria-controls="faq-3">
+                <span class="ws-accordion__num" aria-hidden="true">3</span>
+                <span class="ws-accordion__text">忘记主口令怎么办？</span>
+              </button>
+            </h3>
+            <div id="faq-3" class="accordion-collapse collapse" data-bs-parent="#faq-accordion">
+              <div class="accordion-body">
+                <p><b>很抱歉，无法找回。</b>主口令只用来解锁存放密钥的本机密钥库文件（keyring.wsk），私钥在库里始终是密文；没有口令或备份，密钥库打不开，也没有“忘记密码”后门。</p>
+                <p>你能做的：</p>
+                <ul class="mb-0">
+                  <li>如果之前做过<b>备份</b>：在“密钥与信任 → 从备份恢复”用备份文件恢复（注意备份用的是<b>它创建时</b>的主口令）。</li>
+                  <li>如果密钥库文件损坏：同样从备份恢复；应用不会在损坏状态下覆盖你的文件。</li>
+                  <li>都没有：只能重新生成密钥；旧密文将无法再解密。建议生成密钥后<b>立即做一次备份</b>。</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="accordion-item">
+            <h3 class="accordion-header">
+              <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                      data-bs-target="#faq-4" aria-expanded="false" aria-controls="faq-4">
+                <span class="ws-accordion__num" aria-hidden="true">4</span>
+                <span class="ws-accordion__text">“签名验证通过”代表什么？等于对方真实身份吗？</span>
+              </button>
+            </h3>
+            <div id="faq-4" class="accordion-collapse collapse" data-bs-parent="#faq-accordion">
+              <div class="accordion-body">
+                <p>验签通过代表两件事：文件内容<b>没有被修改</b>，且签名者<b>持有那把私钥</b>（私钥只在你信任列表里的那把公钥能对上）。</p>
+                <p class="mb-0">它<b>不等于</b>法律意义上的身份认证：本工具不签发证书、不核对姓名单位。如果对方把私钥交给别人用，验签同样会通过。所以导入联系人时请通过可信渠道核对指纹；“未知签名者”必须你亲自核对指纹后才会被信任。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="accordion-item">
+            <h3 class="accordion-header">
+              <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                      data-bs-target="#faq-5" aria-expanded="false" aria-controls="faq-5">
+                <span class="ws-accordion__num" aria-hidden="true">5</span>
+                <span class="ws-accordion__text">怎么备份？换电脑怎么办？</span>
+              </button>
+            </h3>
+            <div id="faq-5" class="accordion-collapse collapse" data-bs-parent="#faq-accordion">
+              <div class="accordion-body">
+                <ul class="mb-0">
+                  <li><b>备份</b>：“密钥与信任 → 备份与恢复 → 备份密钥库”，会弹出保存对话框，导出一个带日期的加密副本（仍用主口令保护）。</li>
+                  <li><b>恢复 / 换机</b>：在新电脑装好本工具后，用“从备份恢复”选择备份文件，输入<b>该备份创建时</b>的主口令，预览确认后替换。</li>
+                  <li><b>迁移整对密钥</b>：也可以用“导出成对（.smpair）”把公钥 + 私钥导出为一个文件，再在新电脑导入（等同明文私钥，注意保管）。</li>
+                  <li><b>改了主口令之后</b>：旧备份文件仍需要旧口令；请知道每份备份对应的口令代次。</li>
+                  <li>解密后的文件名由密文文件名推导：给 .smc 改名会改变解密出来的文件名。</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- 隐私边界 -->
+      <section class="ws-card" id="privacy" aria-labelledby="privacy-title">
+        <div class="ws-card__head">
+          <span class="ws-card__icon" aria-hidden="true"><i class="bi bi-shield-lock"></i></span>
+          <div class="ws-card__headtext">
+            <h2 class="ws-card__title" id="privacy-title">隐私边界（坦白说明）</h2>
+            <p class="ws-card__note">能保证什么、不能保证什么，都在这里。</p>
+          </div>
+        </div>
+        <ul class="ws-points ws-points--plain">
+          <li><i class="bi bi-cloud-slash" aria-hidden="true"></i><div><b>本工具不上传文件</b><span>没有外部网络请求；页面、接口与静态资源都禁止浏览器缓存（no-store）。</span></div></li>
+          <li><i class="bi bi-eraser" aria-hidden="true"></i><div><b>浏览器不保存任何状态</b><span>不写任何浏览器存储（Cookie、本地存储、会话存储、网页数据库），也不注册离线缓存脚本；刷新后由本机服务恢复“当前选择 / 最近任务”。</span></div></li>
+          <li><i class="bi bi-bug" aria-hidden="true"></i><div><b>但同机软件是边界之外</b><span>浏览器扩展、网页翻译 / 划词工具、密码管理器可能读取页面 DOM 内容。处理高度敏感内容时，建议使用干净的浏览器配置（无扩展）。</span></div></li>
+          <li><i class="bi bi-eye-slash" aria-hidden="true"></i><div><b>锁定 ≠ 屏幕内容安全</b><span>锁定只是让密钥库需要重新输入口令；页面上已显示的文本与结果仍可能被同机软件读取。需要隐藏时请使用“立即清空”。</span></div></li>
+          <li><i class="bi bi-file-earmark-x" aria-hidden="true"></i><div><b>不支持拖拽选文件</b><span>浏览器拿不到本机文件路径，请使用“选择文件…”按钮弹出的系统窗口。</span></div></li>
+          <li><i class="bi bi-box-arrow-right" aria-hidden="true"></i><div><b>关闭浏览器 ≠ 退出应用</b><span>应用仍在后台运行；彻底退出请用页头的退出按钮。</span></div></li>
+        </ul>
+      </section>
+
+      <!-- 诊断 -->
+      <section class="ws-card" id="diag" aria-labelledby="diag-title">
+        <div class="ws-card__head">
+          <span class="ws-card__icon" aria-hidden="true"><i class="bi bi-clipboard-pulse"></i></span>
+          <div class="ws-card__headtext">
+            <h2 class="ws-card__title" id="diag-title">诊断信息</h2>
+            <p class="ws-card__note">
+              版本 <span class="ws-mono" th:text="${appInfo != null ? appInfo.version : '0.0.1'}">0.0.1</span>
+              ・端口 <span class="ws-mono" th:text="${appInfo != null ? appInfo.port : 8080}">8080</span>
+              ・日志 <span class="ws-mono" th:text="${appInfo != null ? appInfo.logLabel : 'logs/websm2.log'}">logs/websm2.log</span>
+            </p>
+          </div>
+        </div>
+        <p class="ws-muted-note">“复制诊断信息”会拼出版本、端口、密钥库状态、日志标签等，<b>不含口令与文件路径</b>，可粘贴给技术支持。日志在程序目录 <span class="ws-mono">logs/</span> 下滚动保存。</p>
+        <button type="button" class="btn btn-outline-primary" id="ws-copy-diagnostics">
+          <i class="bi bi-clipboard-check" aria-hidden="true"></i>复制诊断信息
+        </button>
+      </section>
+
     </div>
-  </nav>
-</header>
 
-<main id="main-content" class="ws-main ws-main-narrow">
-  <h1 class="h4 mb-3">帮助</h1>
-
-  <!-- 常见问题 -->
-  <section class="ws-card p-3 p-md-4 mb-4" aria-labelledby="faq-title">
-    <h2 class="h5" id="faq-title"><span class="ws-card-icon" aria-hidden="true"><i class="bi bi-question-circle"></i></span>常见问题</h2>
-    <div class="accordion" id="faq-accordion">
-
-      <div class="accordion-item">
-        <h3 class="accordion-header">
-          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                  data-bs-target="#faq-1" aria-expanded="false" aria-controls="faq-1">
-            1. 我的文件会上传到网上吗？
-          </button>
-        </h3>
-        <div id="faq-1" class="accordion-collapse collapse" data-bs-parent="#faq-accordion">
-          <div class="accordion-body">
-            <p><b>不会。</b>本工具只运行在你自己的电脑上（仅监听本机回环地址 127.0.0.1）。文件内容只在“本机应用 ↔ 本机磁盘”之间流动，浏览器页面只拿到文件名、大小等元数据，不上传文件内容，也没有任何外部网络请求。</p>
-            <p>但请注意边界：本工具能保证“不上传”，无法保证同电脑上其他软件（如浏览器扩展）读不到页面内容——见下方“隐私边界”。</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="accordion-item">
-        <h3 class="accordion-header">
-          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                  data-bs-target="#faq-2" aria-expanded="false" aria-controls="faq-2">
-            2. 为什么加密还需要对方的公钥？它和“给文件设个密码”有什么不同？
-          </button>
-        </h3>
-        <div id="faq-2" class="accordion-collapse collapse" data-bs-parent="#faq-accordion">
-          <div class="accordion-body">
-            <p>这是<b>公钥信封</b>加密，不是压缩软件那种“一个口令开所有文件”：</p>
-            <ul>
-              <li>加密时使用<b>接收方的公钥</b>：就像放进一个只有对方私钥能打开的信封。只有持有对应私钥的人才能解密。</li>
-              <li>所以“发给同事”需要同事的公钥；“加密给自己”用你自己的公钥即可。</li>
-              <li>加密时还会用你的私钥做<b>签名</b>，对方解密前会先验签，确认文件确实是你发的、且没有被篡改。</li>
-              <li>本工具<b>没有</b>“用一串口令直接加密文件”的模式，也不会提供：口令容易被猜/忘，且无法做签名与身份核对。</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-
-      <div class="accordion-item">
-        <h3 class="accordion-header">
-          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                  data-bs-target="#faq-3" aria-expanded="false" aria-controls="faq-3">
-            3. 忘记主口令怎么办？
-          </button>
-        </h3>
-        <div id="faq-3" class="accordion-collapse collapse" data-bs-parent="#faq-accordion">
-          <div class="accordion-body">
-            <p><b>很抱歉，无法找回。</b>主口令只用来解锁存放密钥的本机密钥库文件（keyring.wsk），私钥在库里始终是密文；没有口令或备份，密钥库打不开，也没有“忘记密码”后门。</p>
-            <p>你能做的：</p>
-            <ul>
-              <li>如果之前做过<b>备份</b>：在“密钥与信任 → 从备份恢复”用备份文件恢复（注意备份用的是<b>它创建时</b>的主口令）。</li>
-              <li>如果密钥库文件损坏：同样从备份恢复；应用不会在损坏状态下覆盖你的文件。</li>
-              <li>都没有：只能重新生成密钥；旧密文将无法再解密。建议生成密钥后<b>立即做一次备份</b>。</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-
-      <div class="accordion-item">
-        <h3 class="accordion-header">
-          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                  data-bs-target="#faq-4" aria-expanded="false" aria-controls="faq-4">
-            4. “签名验证通过”代表什么？等于对方真实身份吗？
-          </button>
-        </h3>
-        <div id="faq-4" class="accordion-collapse collapse" data-bs-parent="#faq-accordion">
-          <div class="accordion-body">
-            <p>验签通过代表两件事：文件内容<b>没有被修改</b>，且签名者<b>持有那把私钥</b>（私钥只在你信任列表里的那把公钥能对上）。</p>
-            <p>它<b>不等于</b>法律意义上的身份认证：本工具不签发证书、不核对姓名单位。如果对方把私钥交给别人用，验签同样会通过。所以导入联系人时请通过可信渠道核对指纹；“未知签名者”必须你亲自核对指纹后才会被信任。</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="accordion-item">
-        <h3 class="accordion-header">
-          <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
-                  data-bs-target="#faq-5" aria-expanded="false" aria-controls="faq-5">
-            5. 怎么备份？换电脑怎么办？
-          </button>
-        </h3>
-        <div id="faq-5" class="accordion-collapse collapse" data-bs-parent="#faq-accordion">
-          <div class="accordion-body">
-            <ul>
-              <li><b>备份</b>：“密钥与信任 → 备份与恢复 → 备份密钥库”，会弹出保存对话框，导出一个带日期的加密副本（仍用主口令保护）。</li>
-              <li><b>恢复/换机</b>：在新电脑装好本工具后，用“从备份恢复”选择备份文件，输入<b>该备份创建时</b>的主口令，预览确认后替换。恢复后旧密文仍可解密。</li>
-              <li><b>迁移整对密钥</b>：也可以用“导出成对（.smpair）”把公钥+私钥导出为一个文件，再在新电脑导入（等同明文私钥，注意保管）。</li>
-              <li><b>改了主口令之后</b>：旧备份文件仍需要旧口令；请知道每份备份对应的口令代次。</li>
-              <li>解密后的文件名由密文文件名推导：给 .smc 改名会改变解密出来的文件名。</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- 隐私边界 -->
-  <section class="ws-card p-3 p-md-4 mb-4" aria-labelledby="privacy-title">
-    <h2 class="h5" id="privacy-title"><span class="ws-card-icon" aria-hidden="true"><i class="bi bi-shield-lock"></i></span>隐私边界（坦白说明）</h2>
-    <ul>
-      <li><b>本工具不上传文件</b>：没有外部网络请求；页面、接口与静态资源都禁止浏览器缓存（no-store）。</li>
-      <li><b>浏览器不保存任何状态</b>：本工具不写任何浏览器存储（Cookie、本地存储、会话存储、网页数据库），也不注册离线缓存脚本；刷新页面后由本机服务恢复“当前选择/最近任务”。</li>
-      <li><b>但同机软件是边界之外</b>：浏览器扩展、网页翻译/划词工具、密码管理器可能读取页面 DOM 内容。本工具无法保证“页面内容对同机软件不可见”。处理高度敏感内容时，建议使用<b>干净的浏览器配置</b>（无扩展），或专用的浏览器用户配置。</li>
-      <li><b>锁定 ≠ 屏幕内容安全</b>：锁定只是让密钥库需要重新输入口令；页面上已显示的文本/结果仍可能被同机软件读取。需要隐藏时请使用“立即清空”。</li>
-      <li><b>不支持拖拽选文件</b>：浏览器拿不到本机文件路径，请使用“选择文件…”按钮弹出的系统窗口。</li>
-      <li><b>关闭浏览器 ≠ 退出应用</b>：应用仍在后台运行；彻底退出请用页头“退出应用”。</li>
-    </ul>
-  </section>
-
-  <!-- 诊断 -->
-  <section class="ws-card p-3 p-md-4 mb-4" aria-labelledby="diag-title">
-    <h2 class="h5" id="diag-title"><span class="ws-card-icon" aria-hidden="true"><i class="bi bi-clipboard-pulse"></i></span>诊断信息</h2>
-    <p class="ws-muted-note">
-      版本 <span class="ws-mono" th:text="${appInfo != null ? appInfo.version : '0.0.1'}">0.0.1</span> ·
-      端口 <span class="ws-mono" th:text="${appInfo != null ? appInfo.port : 8080}">8080</span> ·
-      日志 <span class="ws-mono" th:text="${appInfo != null ? appInfo.logLabel : 'logs/websm2.log'}">logs/websm2.log</span>
-      （日志在程序目录 logs/ 下，滚动保存）。
-    </p>
-    <p class="ws-muted-note">“复制诊断信息”会拼出版本、端口、密钥库状态、日志标签等，<b>不含口令与文件路径</b>，可粘贴给技术支持。</p>
-    <button type="button" class="btn btn-outline-primary" id="ws-copy-diagnostics">复制诊断信息</button>
-  </section>
-
-  <p class="ws-muted-note">
-    返回 <a href="/">首页</a> · <a href="/keys">密钥与信任</a>
-  </p>
+    <aside class="ws-help__toc" aria-label="本页目录">
+      <p class="ws-toc__title">本页目录</p>
+      <a class="ws-toc__link" href="#faq"><i class="bi bi-question-circle" aria-hidden="true"></i>常见问题</a>
+      <a class="ws-toc__link" href="#privacy"><i class="bi bi-shield-lock" aria-hidden="true"></i>隐私边界</a>
+      <a class="ws-toc__link" href="#diag"><i class="bi bi-clipboard-pulse" aria-hidden="true"></i>诊断信息</a>
+      <div class="ws-toc__sep" role="presentation"></div>
+      <a class="ws-toc__link" href="/"><i class="bi bi-house" aria-hidden="true"></i>返回首页</a>
+      <a class="ws-toc__link" href="/keys"><i class="bi bi-key" aria-hidden="true"></i>密钥与信任</a>
+    </aside>
+  </div>
 </main>
 
-<div id="ws-live-region" class="ws-sr-only" role="status" aria-live="polite"></div>
-<div id="ws-banner-stack" class="ws-banner-stack" aria-live="polite"></div>
+<th:block th:replace="~{fragments/layout :: chrome}"></th:block>
 
 <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 <script src="/js/app.js"></script>
