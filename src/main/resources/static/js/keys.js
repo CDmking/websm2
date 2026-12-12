@@ -147,10 +147,10 @@
   }
 
   function trustLabel(trust) {
-    return { OWN: '我的密钥', TRUSTED: '已信任联系人', UNVERIFIED: '未验证' }[trust] || trust;
+    return { OWN: '含私钥', TRUSTED: '已信任', UNVERIFIED: '未验证' }[trust] || trust;
   }
   function typeLabel(type) {
-    return type === 'KEYPAIR' ? '密钥对（含私钥）' : '公钥（联系人）';
+    return type === 'KEYPAIR' ? '密钥对' : '联系人公钥';
   }
 
   function filteredKeys() {
@@ -191,12 +191,13 @@
     items.forEach(function (k) {
       var row = document.createElement('button');
       row.type = 'button';
-      row.className = 'list-group-item list-group-item-action ws-key-row d-flex flex-wrap justify-content-between align-items-center gap-2';
+      row.className = 'ws-key-row';
       if (k.keyId === state.selectedKeyId) row.setAttribute('aria-selected', 'true');
 
       var left = document.createElement('span');
-      left.className = 'd-flex flex-wrap align-items-center gap-2';
+      left.className = 'ws-key-row__main';
       var alias = document.createElement('strong');
+      alias.className = 'ws-key-row__alias';
       alias.textContent = k.alias;
       left.appendChild(alias);
       var trust = document.createElement('span');
@@ -205,12 +206,12 @@
       trust.textContent = trustLabel(k.trust);
       left.appendChild(trust);
       var type = document.createElement('span');
-      type.className = 'ws-muted-note';
+      type.className = 'ws-key-row__type';
       type.textContent = typeLabel(k.type);
       left.appendChild(type);
 
       var right = document.createElement('span');
-      right.className = 'ws-mono ws-muted-note';
+      right.className = 'ws-key-row__fp';
       right.textContent = k.shortFingerprint || '';
       row.appendChild(left);
       row.appendChild(right);
@@ -253,6 +254,8 @@
     if (!panel) return;
     panel.hidden = false;
     panel.textContent = '';
+    var emptyHint = $('key-detail-empty-hint');
+    if (emptyHint) emptyHint.hidden = true;
 
     var heading = document.createElement('h3');
     heading.className = 'h5';
@@ -273,10 +276,10 @@
     ];
     rows.forEach(function (pair) {
       var dt = document.createElement('dt');
-      dt.className = 'col-sm-3 col-5';
+      dt.className = 'col-sm-4 col-5';
       dt.textContent = pair[0];
       var dd = document.createElement('dd');
-      dd.className = 'col-sm-9 col-7';
+      dd.className = 'col-sm-8 col-7';
       dd.textContent = pair[1];
       meta.appendChild(dt);
       meta.appendChild(dd);
@@ -312,7 +315,7 @@
       saveMeta(k);
     });
     var aliasCol = document.createElement('div');
-    aliasCol.className = 'col-md-6';
+    aliasCol.className = 'col-12';
     aliasCol.appendChild(labelFor('detail-alias', '别名（1–64 字符，不能与他人重复）'));
     var aliasInput = document.createElement('input');
     aliasInput.type = 'text';
@@ -322,7 +325,7 @@
     aliasInput.maxLength = 64;
     aliasCol.appendChild(aliasInput);
     var noteCol = document.createElement('div');
-    noteCol.className = 'col-md-6';
+    noteCol.className = 'col-12';
     noteCol.appendChild(labelFor('detail-note', '备注（最多 256 字符）'));
     var noteInput = document.createElement('textarea');
     noteInput.className = 'form-control';
@@ -506,6 +509,8 @@
           state.selectedKeyId = null;
           var panel = $('key-detail');
           if (panel) { panel.hidden = true; panel.textContent = ''; }
+          var hint = $('key-detail-empty-hint');
+          if (hint) hint.hidden = false;
           await loadKeys();
         } catch (err) {
           WS.banner(err.message || '删除失败。', 'danger', 5000);
